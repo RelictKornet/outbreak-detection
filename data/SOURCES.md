@@ -42,6 +42,21 @@ Columns `Meldewoche` (ISO week), `Region`, `Region_Id` (00 = Germany), `Altersgr
 | `raw/rki_cases/IfSG_RSVfaelle.tsv` | https://github.com/robert-koch-institut/Respiratorische_Synzytialvirusfaelle_in_Deutschland | 2023-W31 |
 | `raw/rki_cases/IfSG_COVID-19-Faelle.tsv` | https://github.com/robert-koch-institut/COVID-19-Faelle_in_Deutschland | 2020-W01 |
 
+## People ill: GrippeWeb
+
+Repository: https://github.com/robert-koch-institut/GrippeWeb_Daten_des_Wochenberichts (RKI page:
+https://www.rki.de/DE/Themen/Forschung-und-Forschungsdaten/Sentinels-Surveillance-Panel/GrippeWeb/grippeweb-node.html).
+Updated weekly on Thursday; the newest week is the previous calendar week. Used by the website only.
+
+`raw/grippeweb/GrippeWeb_Daten_des_Wochenberichts.tsv`: columns `Meldungen` (reports that week),
+`Saison`, `Erkrankung` (`ARE` = new acute respiratory illness with fever, cough or sore throat; `ILI` =
+flu-like illness, fever with cough or sore throat), `Altersgruppe` (`00+` = all ages), `Region`
+(`Bundesweit` = Germany), `Kalenderwoche` (ISO week), `Inzidenz` (new illnesses per 100,000 people,
+weighted to the population).
+
+- Coverage: from 2011-W22; the website uses 2020 onwards.
+- Self-reported by volunteers, so not lab-confirmed and not split by virus.
+
 ## RKI flu wave start weeks (entered by hand in `shared/config.py`)
 
 | Season | Start | Source |

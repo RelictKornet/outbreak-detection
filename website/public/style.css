@@ -101,17 +101,74 @@ h1 {
 
 .settings {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin-top: 14px;
   padding: 8px 0;
   border-top: 1px solid #e6e6e6;
   border-bottom: 1px solid #e6e6e6;
-  overflow-x: auto;
   color: #666666;
   font-size: 13px;
   white-space: nowrap;
+}
+
+.picker {
+  position: relative;
+}
+
+.picker summary {
+  position: relative;
+  min-width: 70px;
+  padding: 3px 26px 3px 8px;
+  border: 1px solid #c8c8c8;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #191919;
+  font-size: 14px;
+  display: block;
+  list-style: none;
+  cursor: pointer;
+}
+
+.picker summary::-webkit-details-marker {
+  display: none;
+}
+
+.picker summary::marker {
+  content: "";
+}
+
+.picker summary::after {
+  content: "▾";
+  position: absolute;
+  right: 9px;
+  color: #666666;
+}
+
+.picker-menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 160px;
+  padding: 10px 12px;
+  border: 1px solid #c8c8c8;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  color: #191919;
+  font-size: 14px;
+}
+
+.picker-menu label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
 }
 
 .settings select,
@@ -230,7 +287,7 @@ summary::-webkit-details-marker {
   font-weight: 600;
 }
 
-summary::before {
+.dropdown > summary::before {
   content: "\25B8";
   display: inline-block;
   width: 1.2em;
@@ -238,7 +295,7 @@ summary::before {
   transition: transform 0.15s;
 }
 
-details[open] > summary::before {
+.dropdown[open] > summary::before {
   transform: rotate(90deg);
 }
 

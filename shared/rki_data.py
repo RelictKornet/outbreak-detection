@@ -2,19 +2,22 @@
 # Loading the RKI data
 # -----------------------------------------------------------------------------
 # What this file does:
-#   Reads the national weekly wastewater curve (AMELAG) and the weekly notified
-#   cases (IfSG) from data/raw/ and gives both the same week label ("2025-W48"),
-#   so they can be compared week by week.
+#   Reads the national weekly wastewater curve (AMELAG), the weekly notified
+#   cases (IfSG) and the weekly share of people ill (GrippeWeb) from data/raw/
+#   and gives all of them the same week label ("2025-W48"), so they can be
+#   compared week by week.
 #
 # Agenda:
 #   1. Imports
 #   2. Week labels
 #   3. Wastewater
 #   4. Reported cases
+#   5. People ill (GrippeWeb)
 #
 # How to use:
 #   wastewater = load_wastewater_weekly("Influenza A+B")
 #   cases = load_cases_weekly(config.FLU_CASES_FILE)
+#   ill = load_illness_weekly("ARE")
 # =============================================================================
 
 
@@ -118,5 +121,32 @@ def load_cases_weekly(case_file):
     counts = table["Fallzahl"].astype(int).to_numpy()
     # Build the result table from the lists and the counts.
     result = pd.DataFrame({"week_label": table["Meldewoche"].to_numpy(), "week_end": week_ends, "published": published, "value": counts})
+    # Return the table sorted from the oldest to the newest week.
+    return result.sort_values("week_label").reset_index(drop=True)
+
+
+# -----------------------------------------------------------------------------
+# 5. People ill (GrippeWeb)
+# -----------------------------------------------------------------------------
+
+# Define a function that loads the weekly share of people with a new respiratory illness for the whole of Germany and all ages.
+def load_illness_weekly(illness):
+    """Take "ARE" (any acute respiratory illness) or "ILI" (flu-like illness); return a table with week_label, week_end and value (new illnesses per 100,000 people)."""
+    # Read the GrippeWeb file.
+    table = pd.read_csv(config.ILLNESS_FILE, sep="\t")
+    # Keep only the chosen illness.
+    table = table[table["Erkrankung"] == illness]
+    # Keep only all ages together.
+    table = table[table["Altersgruppe"] == config.ALL_AGES]
+    # Keep only the whole of Germany.
+    table = table[table["Region"] == config.GRIPPEWEB_GERMANY]
+    # Start an empty list for the last day of each week.
+    week_ends = []
+    # Go through the weeks, which are already ISO week labels.
+    for week_label in table["Kalenderwoche"]:
+        # Store the Sunday that ends the week.
+        week_ends.append(week_label_to_sunday(week_label))
+    # Build the result table; the incidence is already weighted to the population by the RKI.
+    result = pd.DataFrame({"week_label": table["Kalenderwoche"].to_numpy(), "week_end": week_ends, "value": table["Inzidenz"].to_numpy()})
     # Return the table sorted from the oldest to the newest week.
     return result.sort_values("week_label").reset_index(drop=True)

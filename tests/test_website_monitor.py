@@ -4,8 +4,8 @@
 # What this file does:
 #   Runs website/monitor.js with node on the data the website contains, with the
 #   default settings, and compares every season with shared/season_monitor.py:
-#   the same seasons, the same levels and the same alarm week for every virus,
-#   and the same prediction to 31 December. The thresholds may differ slightly,
+#   the same seasons, the same levels and the same alarm week for every virus and
+#   for combined viruses, and the same prediction to 31 December. The thresholds may differ slightly,
 #   because the browser simulates its own outbreak-free noise.
 #
 # Agenda:
@@ -39,7 +39,7 @@ from shared import config
 # Import the function that loads the wastewater curve.
 from shared.rki_data import load_wastewater_weekly
 # Import the season method of iteration 2.
-from shared.season_monitor import make_calibration_series, predict_rest_of_year, run_season
+from shared.season_monitor import combine_viruses, make_calibration_series, predict_rest_of_year, run_season
 # Import the function that collects the data the website contains.
 from website.build_site import website_data
 
@@ -64,19 +64,25 @@ def run_website_version(data_file, virus):
 # Define the test, skipped when node is not installed.
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 def test_website_matches_python(tmp_path):
-    """For every virus and season: same levels and same alarm week, threshold within 0.05; same prediction."""
+    """For every virus, alone and combined, and every season: same levels and alarm week, threshold within 0.05; same prediction."""
     # Write the data the website contains into a temporary file.
     data_file = tmp_path / "data.json"
     # Save it as JSON.
     data_file.write_text(json.dumps(website_data()))
     # Simulate the outbreak-free series of the Python version once.
     normal_series_list = make_calibration_series(np.random.default_rng(config.RANDOM_SEED))
-    # Go through the viruses of the website.
-    for virus, short_name in config.WEBSITE_VIRUSES:
+    # List every virus alone, then flu with RSV, then all viruses together.
+    names = [row[0] for row in config.WEBSITE_VIRUSES]
+    # Collect the selections to compare.
+    selections = [[name] for name in names] + [names[:2], names]
+    # Go through the selections.
+    for selection in selections:
+        # Join the names as the website does.
+        virus = ",".join(selection)
         # Run the website version.
         website_output = run_website_version(data_file, virus)
-        # Load the same curve in Python.
-        table = load_wastewater_weekly(virus)
+        # Load and combine the same curves in Python.
+        table = combine_viruses([load_wastewater_weekly(name) for name in selection])
         # Take log10 of the values, as in iteration 2.
         table["log_value"] = np.log10(table["value"])
         # Go through the seasons the website shows.

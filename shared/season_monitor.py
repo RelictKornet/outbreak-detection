@@ -13,6 +13,7 @@
 #   4. Calibrating the CUSUM to the same ARL0
 #   5. Running one season
 #   6. Predicting the rest of the calendar year (website)
+#   7. Combining several viruses (website)
 #
 # How to use:
 #   monitor = run_season(signal_table, 2026, make_calibration_series(rng))
@@ -225,3 +226,28 @@ def predict_rest_of_year(signal_table, weeks_used):
         weeks_ahead = weeks_ahead + 1
     # Return the predictions.
     return predictions
+
+
+# -----------------------------------------------------------------------------
+# 7. Combining several viruses (website)
+# -----------------------------------------------------------------------------
+
+# Define a function that combines the weekly curves of several viruses into one.
+def combine_viruses(tables):
+    """Take a list of weekly tables (week_label, week_end, published, value); return one table with the weeks all of them have and the average of their log10 values as value (the geometric mean)."""
+    # Start with the first table.
+    combined = tables[0][["week_label", "week_end", "published"]].copy()
+    # Start the sum of log10 values with the first virus.
+    combined["log_sum"] = np.log10(tables[0]["value"].to_numpy())
+    # Go through the other viruses.
+    for table in tables[1:]:
+        # Keep only the weeks this virus has too, and add its log10 value.
+        combined = combined.merge(table[["week_label", "value"]], on="week_label", how="inner")
+        # Add its log10 value to the sum.
+        combined["log_sum"] = combined["log_sum"] + np.log10(combined["value"])
+        # Drop its value column again.
+        combined = combined.drop(columns="value")
+    # Average the log10 values, so every virus counts the same whatever its amount, and go back from log10.
+    combined["value"] = 10 ** (combined["log_sum"] / len(tables))
+    # Return the table without the helper column, oldest week first.
+    return combined.drop(columns="log_sum").sort_values("week_label").reset_index(drop=True)

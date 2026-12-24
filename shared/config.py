@@ -68,6 +68,8 @@ FLU_CASES_FILE = "data/raw/rki_cases/IfSG_Influenzafaelle.tsv"
 RSV_CASES_FILE = "data/raw/rki_cases/IfSG_RSVfaelle.tsv"
 # Set the weekly notified COVID-19 cases (RKI, see data/SOURCES.md).
 COVID_CASES_FILE = "data/raw/rki_cases/IfSG_COVID-19-Faelle.tsv"
+# Set the weekly share of people with a new acute respiratory illness, estimated from the GrippeWeb panel (RKI, see data/SOURCES.md).
+ILLNESS_FILE = "data/raw/grippeweb/GrippeWeb_Daten_des_Wochenberichts.tsv"
 # Set the file in which the download script records the version of every raw file.
 VERSIONS_FILE = "data/raw/versions.csv"
 # Store, for every raw file, the RKI repository and the file path inside it (RKI open data on GitHub).
@@ -80,6 +82,10 @@ RAW_FILE_SOURCES[FLU_CASES_FILE] = ("robert-koch-institut/Influenzafaelle_in_Deu
 RAW_FILE_SOURCES[RSV_CASES_FILE] = ("robert-koch-institut/Respiratorische_Synzytialvirusfaelle_in_Deutschland", "IfSG_RSVfaelle.tsv")
 # The COVID-19 cases come from the COVID-19 repository.
 RAW_FILE_SOURCES[COVID_CASES_FILE] = ("robert-koch-institut/COVID-19-Faelle_in_Deutschland", "IfSG_COVID-19-Faelle.tsv")
+# The share of people ill comes from the GrippeWeb repository.
+RAW_FILE_SOURCES[ILLNESS_FILE] = ("robert-koch-institut/GrippeWeb_Daten_des_Wochenberichts", "GrippeWeb_Daten_des_Wochenberichts.tsv")
+# Set the region name for the whole of Germany in the GrippeWeb file (RKI).
+GRIPPEWEB_GERMANY = "Bundesweit"
 # Set the region code for the whole of Germany in the RKI case files (RKI).
 GERMANY_REGION_ID = "00"
 # Set the age group code for all ages in the RKI case files (RKI).
@@ -126,12 +132,19 @@ DAYS_BETWEEN_RELEASES = 7
 
 # 5.2 Settings bar on the website (one line at the top; visitors change these values in the browser)
 # The default of every setting is the value used in iteration 2 above, so the website opens with the evaluated method.
-# Set the viruses a visitor can choose: [AMELAG column typ, short name on the page] (RKI AMELAG).
+# Set the viruses a visitor can tick, alone or combined: [AMELAG column typ, short name on the page,
+# GrippeWeb illness shown when only this virus is ticked] (RKI AMELAG, RKI GrippeWeb).
+# ILI = flu-like illness (fever with cough or sore throat), the usual symptom measure of flu activity;
+# ARE = any acute respiratory illness, used whenever no closer symptom measure exists.
 WEBSITE_VIRUSES = [
-    ["Influenza A+B", "Flu"],
-    ["RSV A+B", "RSV"],
-    ["SARS-CoV-2", "COVID-19"],
+    ["Influenza A+B", "Flu", "ILI"],
+    ["RSV A+B", "RSV", "ARE"],
+    ["SARS-CoV-2", "COVID-19", "ARE"],
 ]
+# Set the GrippeWeb illness shown when several viruses are ticked (RKI GrippeWeb).
+WEBSITE_ILLNESS_COMBINED = "ARE"
+# Set the first year of the chart of people ill (modelling choice: from the start of the COVID-19 pandemic).
+WEBSITE_ILLNESS_FIRST_YEAR = 2020
 # Set the choices for the false-alarm budget in weeks (default ARL0_TARGET_WEEKS).
 WEBSITE_ARL0_CHOICES = [13, 26, 52, 104, 156]
 # Set the choices for the rise the CUSUM is tuned for (default CUSUM_OUTBREAK_FACTOR).
@@ -155,6 +168,7 @@ WEBSITE_TITLE = "Outbreak detector Germany"
 # Delete an entry to remove its section; move an entry to change the order.
 WEBSITE_SECTIONS = [
     ["chart", "Virus in wastewater, January to December", "shown"],
+    ["illness", "People ill with a respiratory infection, 2020 to today", "shown"],
     ["track_record", "Track record", "shown"],
     ["sources", "Data sources (official, free to download)", "dropdown"],
     ["method", "How the alarm and the prediction work", "dropdown"],

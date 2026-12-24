@@ -41,8 +41,8 @@ sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 # Import the settings file with every fixed number.
 from shared import config
-# Import the function that loads the wastewater curve.
-from shared.rki_data import load_wastewater_weekly
+# Import the functions that load the wastewater curve and the share of people ill.
+from shared.rki_data import load_illness_weekly, load_wastewater_weekly
 
 # List the files copied unchanged into the website folder.
 FILES_TO_COPY = ["style.css", "monitor.js", "tum-logo.svg"]
@@ -69,25 +69,46 @@ def weekly_rows(virus):
     return rows
 
 
+# Define a function that turns the GrippeWeb table of one illness into plain lists.
+def illness_rows(illness):
+    """Take "ARE" or "ILI"; return a list of [week label, week end, new illnesses per 100,000 people] from the first chart year on."""
+    # Load the weekly share of people ill.
+    table = load_illness_weekly(illness)
+    # Keep the weeks from the first chart year on.
+    table = table[table["week_label"] >= f"{config.WEBSITE_ILLNESS_FIRST_YEAR}-W01"]
+    # Start an empty list for the rows.
+    rows = []
+    # Go through the weeks.
+    for index in range(len(table)):
+        # Take one week.
+        row = table.iloc[index]
+        # Keep its label, its end day and its value.
+        rows.append([row["week_label"], str(row["week_end"]), float(row["value"])])
+    # Return the rows.
+    return rows
+
+
 # Define a function that collects the data and settings the browser needs.
 def website_data():
-    """Return a dict with the defaults, the fixed values of the method and the weekly data of every virus."""
+    """Return a dict with the defaults, the fixed values of the method, the weekly data of every virus and the share of people ill."""
     # Start with the default of every setting, taken from iteration 2.
     defaults = {"virus": config.CASE_STUDY_VIRUS, "arl0_weeks": config.ARL0_TARGET_WEEKS, "outbreak_factor": config.CUSUM_OUTBREAK_FACTOR, "baseline_first_week": config.BASELINE_FIRST_WEEK, "baseline_last_week": config.BASELINE_LAST_WEEK, "trend_weeks_used": config.WEBSITE_TREND_WEEKS_USED}
     # Store the fixed values of the method that the visitor does not change.
-    fixed = {"season_first_week": config.SEASON_FIRST_WEEK, "min_baseline_weeks": config.WEBSITE_MIN_BASELINE_WEEKS, "random_seed": config.RANDOM_SEED, "n_calibration_series": config.N_CALIBRATION_SERIES, "calibration_series_weeks": config.CALIBRATION_SERIES_WEEKS, "n_bisection_steps": config.N_BISECTION_STEPS, "max_cusum_threshold": config.MAX_CUSUM_THRESHOLD, "days_between_releases": config.DAYS_BETWEEN_RELEASES}
+    fixed = {"season_first_week": config.SEASON_FIRST_WEEK, "min_baseline_weeks": config.WEBSITE_MIN_BASELINE_WEEKS, "random_seed": config.RANDOM_SEED, "n_calibration_series": config.N_CALIBRATION_SERIES, "calibration_series_weeks": config.CALIBRATION_SERIES_WEEKS, "n_bisection_steps": config.N_BISECTION_STEPS, "max_cusum_threshold": config.MAX_CUSUM_THRESHOLD, "days_between_releases": config.DAYS_BETWEEN_RELEASES, "illness_first_year": config.WEBSITE_ILLNESS_FIRST_YEAR}
     # Start an empty dict for the viruses.
     viruses = {}
     # Go through the viruses a visitor can choose.
-    for virus, short_name in config.WEBSITE_VIRUSES:
-        # Store the short name and the weekly data.
-        viruses[virus] = {"short_name": short_name, "weeks": weekly_rows(virus), "official_wave_start": {}}
+    for virus, short_name, illness in config.WEBSITE_VIRUSES:
+        # Store the short name, the illness shown when only this virus is ticked, and the weekly data.
+        viruses[virus] = {"short_name": short_name, "illness": illness, "weeks": weekly_rows(virus), "official_wave_start": {}}
     # Store RKI's official flu wave starts, which exist for influenza only.
     for season_year, week_label in config.RKI_FLU_WAVE_START.items():
         # Store one season.
         viruses[config.CASE_STUDY_VIRUS]["official_wave_start"][str(season_year)] = week_label
+    # Store the share of people ill for both GrippeWeb illnesses.
+    illness = {"ARE": illness_rows("ARE"), "ILI": illness_rows("ILI"), "combined": config.WEBSITE_ILLNESS_COMBINED}
     # Return everything in one dict.
-    return {"defaults": defaults, "fixed": fixed, "viruses": viruses}
+    return {"defaults": defaults, "fixed": fixed, "viruses": viruses, "illness": illness}
 
 
 # -----------------------------------------------------------------------------
@@ -120,16 +141,6 @@ def choice_list(name, choices, default, labels):
 # Define a function that writes the one-line settings bar.
 def settings_bar():
     """Return the HTML of the settings bar, built from the choices and defaults in shared/config.py."""
-    # Start an empty list for the virus names.
-    virus_values = []
-    # Start an empty list for their labels.
-    virus_labels = []
-    # Go through the viruses.
-    for virus, short_name in config.WEBSITE_VIRUSES:
-        # Keep the AMELAG name as value.
-        virus_values.append(virus)
-        # Show the short name.
-        virus_labels.append(short_name)
     # Start an empty list for the factor labels such as "2×" or "1.25×".
     factor_labels = []
     # Go through the factors.
@@ -138,20 +149,22 @@ def settings_bar():
         factor_labels.append(f"{factor:g}×")
     # Start an empty list for the parts of the bar.
     parts = []
-    # Start the options of the virus list.
-    virus_options = []
+    # Start the tick boxes of the viruses.
+    virus_boxes = []
     # Go through the viruses.
-    for index in range(len(virus_values)):
-        # Mark the default virus as selected.
-        if virus_values[index] == config.CASE_STUDY_VIRUS:
-            # Add the selected option.
-            virus_options.append(f'<option value="{virus_values[index]}" selected>{virus_labels[index]}</option>')
-        # Leave every other virus unmarked.
+    for virus, short_name, illness in config.WEBSITE_VIRUSES:
+        # Tick the default virus.
+        if virus == config.CASE_STUDY_VIRUS:
+            # Add the ticked box.
+            virus_boxes.append(f'<label><input type="checkbox" name="virus" value="{virus}" checked>{short_name}</label>')
+        # Leave every other virus unticked.
         else:
-            # Add the option.
-            virus_options.append(f'<option value="{virus_values[index]}">{virus_labels[index]}</option>')
-    # Add the virus.
-    parts.append('<label title="Virus measured in wastewater"><select name="virus">' + "".join(virus_options) + "</select></label>")
+            # Add the box.
+            virus_boxes.append(f'<label><input type="checkbox" name="virus" value="{virus}">{short_name}</label>')
+    # Find the short name of the default virus, shown before monitor.js names the ticked ones.
+    default_name = [short_name for virus, short_name, illness in config.WEBSITE_VIRUSES if virus == config.CASE_STUDY_VIRUS][0]
+    # Add the viruses as a drop-down of tick boxes; the summary shows the ticked ones.
+    parts.append(f'<details class="picker" id="virus-picker"><summary title="Viruses measured in wastewater; tick several to combine them" id="virus-summary">{default_name}</summary><div class="picker-menu">' + "".join(virus_boxes) + "</div></details>")
     # Add the false-alarm budget.
     parts.append(f'<label title="The alarm threshold allows on average at most one false alarm in this many weeks (ARL0)">1 false alarm per {choice_list("arl0_weeks", config.WEBSITE_ARL0_CHOICES, config.ARL0_TARGET_WEEKS, config.WEBSITE_ARL0_CHOICES)} wks</label>')
     # Add the rise the detector is tuned for.

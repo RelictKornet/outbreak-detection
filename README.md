@@ -87,9 +87,10 @@ python3 website/build_site.py                       # then open website/public/i
 
 ## Website
 
-https://outbreak-detector.live shows four key figures (disease, website update, wave alarm, virus
-level now) and a January-to-December chart with one line per year and a prediction to 31 December. A settings bar at the top lets visitors change the virus (flu, RSV,
-SARS-CoV-2), the false-alarm budget, the size of rise the detector is tuned for, the summer baseline
+https://outbreak-detector.live shows four key figures (people ill now, website update, wave alarm,
+virus level now), a January-to-December wastewater chart with one line per year and a prediction to
+31 December, and the share of people ill per year since 2020 (RKI GrippeWeb). A settings bar at the
+top lets visitors tick the viruses (flu, RSV, SARS-CoV-2, alone or combined), the false-alarm budget, the size of rise the detector is tuned for, the summer baseline
 weeks and the weeks of the trend; the page opens with the settings evaluated in iteration 2.
 
 The method runs in the browser (`website/monitor.js`), as a line-by-line mirror of
@@ -103,8 +104,9 @@ Defaults and choices of the settings bar, and which sections are shown or folded
 
 ## Weekly update
 
-RKI publishes the wastewater data every Wednesday around noon. The workflow in
-`.github/workflows/update.yml` checks every hour on Wednesdays and once every morning. When RKI has
+RKI publishes the wastewater data every Wednesday around noon and GrippeWeb on Thursday. The workflow
+in `.github/workflows/update.yml` checks every hour on Wednesdays, on Thursday mornings and once every
+morning. When RKI has
 published new data, it downloads them, runs the tests, reruns iteration 2, rebuilds the website and
 commits the result, so this repository always holds the newest data, results and website.
 

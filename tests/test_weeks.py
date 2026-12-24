@@ -11,6 +11,7 @@
 #   2. Week labels
 #   3. Seasons
 #   4. Prediction
+#   5. Combining viruses
 #
 # How to run (from the Code folder):
 #   python3 -m pytest
@@ -32,7 +33,7 @@ import pandas as pd
 # Import the week functions under test.
 from shared.rki_data import iso_week_label, week_label_to_sunday
 # Import the season and prediction functions under test.
-from shared.season_monitor import predict_rest_of_year, season_of_week
+from shared.season_monitor import combine_viruses, predict_rest_of_year, season_of_week
 
 
 # -----------------------------------------------------------------------------
@@ -120,3 +121,24 @@ def test_prediction_combines_trend_and_earlier_year():
     assert predictions[0][0] == "2026-W52" and abs(predictions[0][2] - 5 * np.sqrt(2)) < 1e-9
     # Check week 53: no earlier year has week 53, so the flat trend alone.
     assert predictions[1][0] == "2026-W53" and abs(predictions[1][2] - 5) < 1e-9
+
+
+# -----------------------------------------------------------------------------
+# 5. Combining viruses
+# -----------------------------------------------------------------------------
+
+# Define a test: two viruses give the geometric mean in the weeks both have.
+def test_combine_viruses_keeps_shared_weeks():
+    """Values 10 and 1000 in the same week give 100; a week only one virus has is left out."""
+    # Build the first virus with two weeks.
+    first = weekly_table(date(2026, 12, 2), [10, 10])
+    # Build the second virus with only the second week.
+    second = weekly_table(date(2026, 12, 9), [1000])
+    # Add the publication day both tables need.
+    first["published"] = first["week_end"]
+    # Add it to the second table too.
+    second["published"] = second["week_end"]
+    # Combine them.
+    combined = combine_viruses([first, second])
+    # Check that only the shared week is kept, with the geometric mean.
+    assert combined["week_label"].tolist() == ["2026-W50"] and abs(combined["value"].iloc[0] - 100) < 1e-9

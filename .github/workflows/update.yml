@@ -29,6 +29,8 @@ on:
   schedule:
     # Check every hour on Wednesdays from 11:00 to 20:00, because RKI publishes wastewater data on Wednesday around noon.
     - cron: "0 11-20 * * 3"
+    # Check every hour on Thursday morning, because RKI publishes the GrippeWeb data on Thursday.
+    - cron: "0 8-12 * * 4"
     # Check once every morning as a fallback, in case a release comes on another day.
     - cron: "0 6 * * *"
   # Allow starting the workflow by hand, which always rebuilds and publishes.

@@ -33,9 +33,9 @@
     <!-- 3. Four key figures in one line, filled by monitor.js (the update day by build_site.py). -->
     <noscript><p class="custom-note">This page computes the alarm in your browser and needs JavaScript.</p></noscript>
     <div class="figures">
-      <div class="figure"><p class="figure-label">Disease</p><p class="figure-value" data-field="virus"></p><p class="figure-note" data-field="virus_note"></p></div>
+      <div class="figure"><p class="figure-label" data-field="ill_label"></p><p class="figure-value" data-field="ill_value"></p><p class="figure-note" data-field="ill_note"></p></div>
       <div class="figure"><p class="figure-label">Website updated</p><p class="figure-value">{{UPDATED_DAY}}</p><p class="figure-note">{{UPDATED_YEAR}} · <span data-field="dates_note"></span></p></div>
-      <div class="figure" id="alarm-figure"><p class="figure-label">Wave alarm</p><p class="figure-value" data-field="alarm_value"></p><p class="figure-note" data-field="alarm_note"></p></div>
+      <div class="figure" id="alarm-figure"><p class="figure-label" data-field="alarm_label"></p><p class="figure-value" data-field="alarm_value"></p><p class="figure-note" data-field="alarm_note"></p></div>
       <div class="figure"><p class="figure-label">Virus level now</p><p class="figure-value" data-field="level_now"></p><p class="figure-note" data-field="level_note"></p></div>
     </div>
     <p class="custom-note" id="custom-note" hidden>Custom settings: this is not the evaluated method. Use “reset” to return to it.</p>

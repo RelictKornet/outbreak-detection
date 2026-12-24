@@ -3,3 +3,4 @@ data/raw/amelag/amelag_aggregierte_kurve.tsv,robert-koch-institut/Abwassersurvei
 data/raw/rki_cases/IfSG_Influenzafaelle.tsv,robert-koch-institut/Influenzafaelle_in_Deutschland,ad8e3a6689ed2d6508a14b1ae461acff8ce1f74d,2026-12-24
 data/raw/rki_cases/IfSG_RSVfaelle.tsv,robert-koch-institut/Respiratorische_Synzytialvirusfaelle_in_Deutschland,823d9eb7491f7b681b804a78f9f8272b800814dd,2026-12-24
 data/raw/rki_cases/IfSG_COVID-19-Faelle.tsv,robert-koch-institut/COVID-19-Faelle_in_Deutschland,ba13ef12785c337abab2d88812fe2dcd77594e01,2026-12-24
+data/raw/grippeweb/GrippeWeb_Daten_des_Wochenberichts.tsv,robert-koch-institut/GrippeWeb_Daten_des_Wochenberichts,e9342ee9658b68987c9117d940a470277496986a,2026-12-24

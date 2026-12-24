@@ -61,10 +61,16 @@ Decisions that are valid now, each with its date. When a decision changes, its e
   are the values of iteration 2. This needs one JavaScript file (`website/monitor.js`), which mirrors
   `shared/season_monitor.py`; a test checks both give the same alarms and predictions.
 - **2026-12-24: Page layout:** LIVE mark and title, settings bar, four key figures in one line
-  (disease, website updated, wave alarm, virus level now; no separate status line), chart, track
-  record; data sources and the explanation sit in dropdowns. The imprint, in English and without
-  links, is shown in the footer and includes the credits. No "people infected" figure, because
-  wastewater gives no validated count of infections.
+  (people ill now, website updated, wave alarm, virus level now; no separate status line), wastewater
+  chart, chart of people ill, track record; data sources and the explanation sit in dropdowns. The
+  imprint, in English and without links, is shown in the footer and includes the credits.
+- **2026-12-24: Viruses can be combined:** the visitor ticks one or more viruses; several are combined
+  as the average of their log10 values (geometric mean), so each counts equally whatever its absolute
+  amount, and the detector and prediction run on that curve.
+- **2026-12-24: People ill come from RKI GrippeWeb**, the RKI's population-based weekly estimate of new
+  acute respiratory illness, never from wastewater. It is not split by virus: flu alone shows
+  flu-like illness (ILI), everything else any respiratory illness (ARE), always labelled "any virus".
+  Its chart starts in 2020; the wastewater chart starts when AMELAG does (2022 to 2024 by virus).
 - **2026-12-24: Chart and prediction:** the chart runs January to December, one line per calendar year.
   The prediction runs to 31 December: the equal-weight average on the log scale of the continued trend
   of the last 4 weeks and of the change earlier years showed over the same calendar weeks.
