@@ -118,17 +118,7 @@ h1 {
 }
 
 .picker summary {
-  position: relative;
-  min-width: 70px;
-  padding: 3px 26px 3px 8px;
-  border: 1px solid #c8c8c8;
-  border-radius: 4px;
-  background: #ffffff;
-  color: #191919;
-  font-size: 14px;
   display: block;
-  list-style: none;
-  cursor: pointer;
 }
 
 .picker summary::-webkit-details-marker {
@@ -137,13 +127,6 @@ h1 {
 
 .picker summary::marker {
   content: "";
-}
-
-.picker summary::after {
-  content: "▾";
-  position: absolute;
-  right: 9px;
-  color: #666666;
 }
 
 .picker-menu {
@@ -161,7 +144,7 @@ h1 {
   background: #ffffff;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
   color: #191919;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .picker-menu label {
@@ -172,19 +155,29 @@ h1 {
 }
 
 .settings select,
+.picker summary,
 .settings button {
   margin: 0 2px;
-  padding: 2px 4px;
+  padding: 2px 6px;
   border: 1px solid #d0d0d0;
   border-radius: 4px;
   background: #ffffff;
   color: #191919;
   font: inherit;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.settings select,
+.picker summary {
+  padding-right: 22px;
+  background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23191919' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 7px center;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 .settings button {
   margin-left: auto;
-  cursor: pointer;
 }
 
 /* 3. Key figures: four boxes in one line; the alarm box is coloured, always with an icon. */
@@ -267,9 +260,8 @@ h1 {
   font-weight: 600;
 }
 
-.dropdown {
-  border-top: 1px solid #e6e6e6;
-  border-bottom: 1px solid #e6e6e6;
+.dropdown + .dropdown {
+  margin-top: 4px;
 }
 
 summary {

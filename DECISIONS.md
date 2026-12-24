@@ -74,5 +74,7 @@ Decisions that are valid now, each with its date. When a decision changes, its e
 - **2026-12-24: Chart and prediction:** the chart runs January to December, one line per calendar year.
   The prediction runs to 31 December: the equal-weight average on the log scale of the continued trend
   of the last 4 weeks and of the change earlier years showed over the same calendar weeks.
+- **2026-12-24: Style and script are linked with a content fingerprint** (`style.css?v=<hash>`), because
+  GitHub Pages lets browsers keep files for 10 minutes and a new page with an old script showed nothing.
 - **2026-12-24: The website rebuilds on every push** that changes the settings, the website files or
   the iteration 2 code, as well as on new data.
