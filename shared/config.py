@@ -118,7 +118,36 @@ MAX_LAG_WEEKS = 4
 # 5. Website
 # -----------------------------------------------------------------------------
 
+# 5.1 Where the website is written and when data come
 # Set the folder the website is written to; its content is published as it is.
 WEBSITE_FOLDER = "website/public"
 # Set how many days after a wastewater release the next one is expected (AMELAG publishes weekly).
 DAYS_BETWEEN_RELEASES = 7
+
+# 5.2 What a visitor sees first (change these values, then push: the website rebuilds itself)
+# Set the title in the top left corner of the page.
+WEBSITE_TITLE = "Flu wave monitor Germany"
+# List the sections below the one-line status, in the order they appear.
+# Each entry: [file in website/sections/ without .html, heading on the page, True = unfolded when the page opens, False = folded into a dropdown].
+WEBSITE_SECTIONS = [
+    ["chart", "Chart: flu virus in wastewater, season by season", False],
+    ["numbers", "Latest numbers", False],
+    ["track_record", "Track record in earlier seasons", False],
+    ["method", "How the alarm works", False],
+]
+# Set how many weeks of each season the chart shows, counted from calendar week 40 (30 weeks reach about week 18).
+WEBSITE_CHART_WEEKS = 30
+# Set how many recent weeks define the trend line of the current season (modelling choice: one month).
+WEBSITE_TREND_WEEKS_USED = 4
+# Set how many weeks the trend line continues past the newest data (modelling choice).
+WEBSITE_TREND_WEEKS_AHEAD = 3
+
+# 5.3 People named in the footer
+# Set the student who built the project.
+WEBSITE_STUDENT = "Jonas Schmidt"
+# Set the supervisor.
+WEBSITE_SUPERVISOR = "Yingze Hou"
+# Set the supervisor's staff page.
+WEBSITE_SUPERVISOR_URL = "https://www.mgt.tum.de/de/our-academic-staff/info/yingze-hou"
+# Set the professor who heads the Business Analytics professorship.
+WEBSITE_PROFESSOR = "Prof. Jingui Xie"

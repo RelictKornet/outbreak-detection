@@ -12,6 +12,7 @@
 #   3. Fitting the outbreak-free baseline
 #   4. Calibrating the CUSUM to the same ARL0
 #   5. Running one season
+#   6. Continuing the current trend
 #
 # How to use:
 #   monitor = run_season(signal_table, 2026, make_calibration_series(rng))
@@ -149,3 +150,30 @@ def run_season(signal_table, season_year, normal_series_list):
     monitor["alarm_index"] = alarm_index
     # Return the dict.
     return monitor
+
+
+# -----------------------------------------------------------------------------
+# 6. Continuing the current trend
+# -----------------------------------------------------------------------------
+
+# Define a function that continues the growth of the last weeks as a straight line on the log scale.
+def continue_trend(levels, weeks_used, weeks_ahead):
+    """Take the weekly levels so far, how many recent weeks to fit and how many weeks to continue; return the continued levels (first = newest observed level), or None with fewer than 2 weeks."""
+    # Take the most recent weeks that define the trend.
+    recent_levels = list(levels)[-weeks_used:]
+    # A trend needs at least two weeks.
+    if len(recent_levels) < 2:
+        # Return no trend.
+        return None
+    # Number the recent weeks 0, 1, 2, ...
+    week_numbers = np.arange(len(recent_levels))
+    # Fit a straight line to log10 of the levels; its slope is the change in log10 per week.
+    slope_per_week = np.polyfit(week_numbers, np.log10(recent_levels), 1)[0]
+    # Start the continued line at the newest observed level, so it joins the curve.
+    continued_levels = [recent_levels[-1]]
+    # Go through the weeks ahead.
+    for week_ahead in range(1, weeks_ahead + 1):
+        # Multiply the newest level by the weekly growth factor once per week ahead.
+        continued_levels.append(recent_levels[-1] * 10 ** (slope_per_week * week_ahead))
+    # Return the continued levels.
+    return continued_levels

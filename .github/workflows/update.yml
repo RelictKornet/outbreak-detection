@@ -4,7 +4,8 @@
 # What this workflow does:
 #   Checks whether RKI has published new data. If so, it downloads the data,
 #   runs the tests, reruns iteration 2, rebuilds the website, commits the new
-#   files, and publishes the website (once publishing is switched on).
+#   files, and publishes the website. It also rebuilds and publishes the website
+#   whenever a change to the settings or the website files is pushed.
 #
 # Agenda:
 #   1. When it runs
@@ -13,7 +14,7 @@
 #
 # How to use:
 #   Runs by itself. To run it by hand: GitHub > Actions > Weekly data update > Run workflow.
-#   Publishing starts once the repository variable PUBLISH_WEBSITE is set to true.
+#   Publishing is on while the repository variable PUBLISH_WEBSITE is true.
 # =============================================================================
 
 # Name the workflow as it appears on GitHub.
@@ -32,6 +33,16 @@ on:
     - cron: "0 6 * * *"
   # Allow starting the workflow by hand, which always rebuilds and publishes.
   workflow_dispatch:
+  # Rebuild and publish when a change to the settings, the code or the website is pushed to main.
+  push:
+    # Only for the main branch.
+    branches: [main]
+    # Only when one of these files changed (commits of this workflow itself never start it again).
+    paths:
+      - "shared/**"
+      - "website/**"
+      - "iteration_2_wastewater/*.py"
+      - ".github/workflows/update.yml"
 
 # Never run two updates at the same time.
 concurrency:
@@ -91,15 +102,20 @@ jobs:
           # Pass the token.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # Decide whether to rebuild: when a raw file changed, or when the workflow was started by hand.
+      # Decide whether to rebuild: when a raw file changed, or when the run was started by hand or by a push.
       - name: Check for new data
         # Name the step so later steps can read its result.
         id: check
-        # Compare the raw data with the last commit and write the answer.
+        # Compare the raw data with the last commit and write the answers.
         run: |
-          if [ -n "$(git status --porcelain data/raw)" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ -n "$(git status --porcelain data/raw)" ]; then
+            echo "new_data=true" >> "$GITHUB_OUTPUT"
+            echo "rebuild=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "new_data=false" >> "$GITHUB_OUTPUT"
             echo "rebuild=true" >> "$GITHUB_OUTPUT"
           else
+            echo "new_data=false" >> "$GITHUB_OUTPUT"
             echo "rebuild=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -130,15 +146,18 @@ jobs:
       - name: Commit the update
         # Only when there is something to rebuild.
         if: steps.check.outputs.rebuild == 'true'
-        # Stage the generated folders, commit if anything changed, and push.
+        # Stage the generated folders, commit if anything changed (named after its reason), and push.
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/raw iteration_2_wastewater/results iteration_2_wastewater/figures website/public
+          git add -A data/raw iteration_2_wastewater/results iteration_2_wastewater/figures website/public
           if git diff --cached --quiet; then
             echo "Nothing changed."
-          else
+          elif [ "${{ steps.check.outputs.new_data }}" = "true" ]; then
             git commit -m "Data update $(date -u +%F)"
+            git push
+          else
+            git commit -m "Website rebuild $(date -u +%F)"
             git push
           fi
 

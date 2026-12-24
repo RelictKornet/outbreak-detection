@@ -57,7 +57,9 @@ iteration_2_wastewater/
   figures/                    figure written by wastewater_vs_cases.py
 website/
   build_site.py               runs the method on the newest data and writes website/public/
-  template.html, style.css    page layout and style
+  template.html, style.css    page frame and style
+  sections/                   one file per dropdown section (chart, numbers, track record, method)
+  tum-logo.svg                logo in the header
   public/                     the built website (generated, not edited by hand)
 data/
   download_data.py            downloads the newest RKI files
@@ -81,6 +83,17 @@ python3 iteration_2_wastewater/proxy_lead_lag.py
 python3 iteration_2_wastewater/wastewater_vs_cases.py
 python3 website/build_site.py                       # then open website/public/index.html
 ```
+
+## Website settings
+
+What the website shows first is set in `shared/config.py`, part 5: the title, which sections appear
+in which order and whether each is unfolded or folded into a dropdown, how many weeks the chart shows,
+and how many weeks the trend line uses and continues. Change a value, check it locally with
+`python3 website/build_site.py`, then push: the website rebuilds and goes live within minutes.
+
+The chart shows every season since 2024/25 and a dashed trend line that continues the growth of the
+last weeks of the current season. Visitors can switch each line on and off. The trend line shows where
+the curve would go if nothing changed; it is not a forecast.
 
 ## Weekly update
 
