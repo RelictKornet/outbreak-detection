@@ -54,10 +54,11 @@ Decisions that are valid now, each with its date. When a decision changes, its e
 - **2026-12-24: The repository is public and the website is published** at
   https://outbreak-detector.live (repository variable `PUBLISH_WEBSITE=true`). A privacy statement is
   still missing.
-- **2026-12-24: Minimal page:** one status line at the top; chart, numbers, track record and method in
-  dropdowns, all folded by default. What is shown first is set in `config.WEBSITE_SECTIONS`. Header:
-  "Developed at" with the TUM logo. Footer: student, supervisor (Yingze Hou), professorship
-  (Prof. Jingui Xie) and the imprint of the professorship and TUM Campus Heilbronn gGmbH.
+- **2026-12-24: Minimal page:** one status line at the top, then the chart, the latest numbers and the
+  track record; only the explanation of the method (and the imprint in the footer) sit in dropdowns.
+  Sections, order and shown/dropdown are set in `config.WEBSITE_SECTIONS`. Header: "Developed at"
+  with the TUM logo. Footer: student, supervisor (Yingze Hou), professorship (Prof. Jingui Xie) and
+  the imprint of the professorship and TUM Campus Heilbronn gGmbH.
 - **2026-12-24: Trend line on the website:** straight line through log10 of the last 4 weeks of the
   current season, continued 3 weeks; shown as "if nothing changed, not a forecast", not evaluated like
   the alarm. Each season and the trend line can be switched on and off on the page (checkboxes and

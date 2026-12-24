@@ -381,25 +381,23 @@ def fill_placeholders(text, values):
     return text
 
 
-# Define a function that builds the sections listed in the settings file, each unfolded or folded.
+# Define a function that builds the sections listed in the settings file, each shown or as a dropdown.
 def build_sections(values):
     """Take the dict of values; return the HTML of all sections in the order of config.WEBSITE_SECTIONS."""
     # Start an empty list for the sections.
     sections = []
     # Go through the sections in the order of the settings file.
-    for file_name, heading, unfolded in config.WEBSITE_SECTIONS:
+    for file_name, heading, display in config.WEBSITE_SECTIONS:
         # Read the section's HTML and fill in its values.
         body = fill_placeholders(Path("website/sections", file_name + ".html").read_text(encoding="utf-8"), values)
-        # Unfold the section when the settings say so.
-        if unfolded:
-            # Add the open attribute.
-            open_attribute = " open"
-        # Fold it into a dropdown otherwise.
+        # Fold the section into a dropdown when the settings say so.
+        if display == "dropdown":
+            # Wrap the section in a dropdown with its heading.
+            sections.append(f'<details class="section dropdown">\n<summary>{heading}</summary>\n<div class="section-body">\n{body}</div>\n</details>')
+        # Show it with a plain heading otherwise.
         else:
-            # Add no attribute.
-            open_attribute = ""
-        # Wrap the section in a dropdown with its heading.
-        sections.append(f'<details class="section"{open_attribute}>\n<summary>{heading}</summary>\n<div class="section-body">\n{body}</div>\n</details>')
+            # Wrap the section in a plain block with its heading.
+            sections.append(f'<section class="section">\n<h2>{heading}</h2>\n<div class="section-body">\n{body}</div>\n</section>')
     # Join the sections into one block of HTML.
     return "\n".join(sections)
 

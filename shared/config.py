@@ -128,12 +128,13 @@ DAYS_BETWEEN_RELEASES = 7
 # Set the title in the top left corner of the page.
 WEBSITE_TITLE = "Flu wave monitor Germany"
 # List the sections below the one-line status, in the order they appear.
-# Each entry: [file in website/sections/ without .html, heading on the page, True = unfolded when the page opens, False = folded into a dropdown].
+# Each entry: [file in website/sections/ without .html, heading on the page, "shown" = always visible, "dropdown" = folded until clicked].
+# Delete an entry to remove its section; move an entry to change the order.
 WEBSITE_SECTIONS = [
-    ["chart", "Chart: flu virus in wastewater, season by season", False],
-    ["numbers", "Latest numbers", False],
-    ["track_record", "Track record in earlier seasons", False],
-    ["method", "How the alarm works", False],
+    ["chart", "Flu virus in wastewater, season by season", "shown"],
+    ["numbers", "Latest numbers", "shown"],
+    ["track_record", "Track record", "shown"],
+    ["method", "How the alarm works", "dropdown"],
 ]
 # Set how many weeks of each season the chart shows, counted from calendar week 40 (30 weeks reach about week 18).
 WEBSITE_CHART_WEEKS = 30

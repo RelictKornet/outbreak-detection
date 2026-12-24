@@ -58,7 +58,7 @@ iteration_2_wastewater/
 website/
   build_site.py               runs the method on the newest data and writes website/public/
   template.html, style.css    page frame and style
-  sections/                   one file per dropdown section (chart, numbers, track record, method)
+  sections/                   one file per page section (chart, numbers, track record, method)
   tum-logo.svg                logo in the header
   public/                     the built website (generated, not edited by hand)
 data/
@@ -87,7 +87,7 @@ python3 website/build_site.py                       # then open website/public/i
 ## Website settings
 
 What the website shows first is set in `shared/config.py`, part 5: the title, which sections appear
-in which order and whether each is unfolded or folded into a dropdown, how many weeks the chart shows,
+in which order and whether each is shown or folded into a dropdown, how many weeks the chart shows,
 and how many weeks the trend line uses and continues. Change a value, check it locally with
 `python3 website/build_site.py`, then push: the website rebuilds and goes live within minutes.
 
