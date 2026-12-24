@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <!--
   Website template: outbreak detector
-  build_site.py fills in every placeholder in double curly brackets (title, settings
-  bar, sections, data, names) and writes the result to website/public/index.html.
+  build_site.py fills in every placeholder in double curly brackets (style, script,
+  title, settings bar, sections, data, names) and writes the result to
+  website/public/index.html.
   monitor.js then computes the alarm for the chosen settings and fills every element
   with an id or a data-field attribute.
   Parts: 1. header with live mark  2. settings bar  3. key figures  4. sections  5. footer with imprint
@@ -13,8 +14,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{TITLE}}</title>
   <meta name="description" content="Early warning of flu, RSV and COVID-19 waves in Germany from wastewater data, updated every week.">
-  <link rel="stylesheet" href="style.css?v={{CSS_VERSION}}">
-  <script src="monitor.js?v={{JS_VERSION}}" defer></script>
+  <!-- The style and the script are written into the page, so a browser always gets the matching versions together. -->
+  <style>
+{{STYLE}}
+  </style>
+  <script>
+{{SCRIPT}}
+  </script>
 </head>
 <body>
   <main>

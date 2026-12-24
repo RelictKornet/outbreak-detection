@@ -27,8 +27,6 @@
 
 # Import datetime to write the day of the website update.
 from datetime import datetime, timezone
-# Import hashlib to give every version of the style and script files its own name, so browsers never mix old and new files.
-import hashlib
 # Import json to write the data into the page.
 import json
 # Import shutil to copy the files that need no changes.
@@ -48,8 +46,8 @@ from shared.case_estimate import estimate_cases_per_100k, fit_cases_from_wastewa
 # Import the function that loads the wastewater curve.
 from shared.rki_data import load_wastewater_weekly
 
-# List the files copied unchanged into the website folder.
-FILES_TO_COPY = ["style.css", "monitor.js", "tum-logo.svg"]
+# List the files copied unchanged into the website folder (style.css and monitor.js are written into the page itself).
+FILES_TO_COPY = ["tum-logo.svg"]
 
 
 # -----------------------------------------------------------------------------
@@ -204,13 +202,6 @@ def build_sections():
     return "\n".join(sections)
 
 
-# Define a function that returns a short fingerprint of a website file, which changes whenever the file changes.
-def file_version(file_name):
-    """Take the name of a file in website/; return the first 10 characters of the SHA-256 hash of its content."""
-    # Hash the bytes of the file.
-    return hashlib.sha256(Path("website", file_name).read_bytes()).hexdigest()[:10]
-
-
 # Define a function that writes the page and the unchanged files.
 def write_website():
     """Write index.html (with the data inside) and the copied files into the website folder."""
@@ -221,7 +212,11 @@ def write_website():
     # Take the moment of this update, in UTC like the workflow.
     now = datetime.now(timezone.utc)
     # Collect the texts that go into the page.
-    values = {"CSS_VERSION": file_version("style.css"), "JS_VERSION": file_version("monitor.js"), "UPDATED_DAY": now.strftime("%-d %b"), "UPDATED_YEAR": now.strftime("%Y"), "DATA_JSON": data_json, "TITLE": config.WEBSITE_TITLE, "SETTINGS": settings_bar(), "SECTIONS": build_sections(), "STUDENT": config.WEBSITE_STUDENT, "SUPERVISOR": config.WEBSITE_SUPERVISOR, "PROFESSOR": config.WEBSITE_PROFESSOR}
+    values = {"UPDATED_DAY": now.strftime("%-d %b"), "UPDATED_YEAR": now.strftime("%Y"), "DATA_JSON": data_json, "TITLE": config.WEBSITE_TITLE, "SETTINGS": settings_bar(), "SECTIONS": build_sections(), "STUDENT": config.WEBSITE_STUDENT, "SUPERVISOR": config.WEBSITE_SUPERVISOR, "PROFESSOR": config.WEBSITE_PROFESSOR}
+    # Add the style, written into the page so it always matches the page.
+    values["STYLE"] = Path("website/style.css").read_text(encoding="utf-8")
+    # Add the script, written into the page for the same reason.
+    values["SCRIPT"] = Path("website/monitor.js").read_text(encoding="utf-8")
     # Read the page template and fill in every value.
     page = fill_placeholders(Path("website/template.html").read_text(encoding="utf-8"), values)
     # Write the finished page.
