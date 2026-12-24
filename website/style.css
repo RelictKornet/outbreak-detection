@@ -1,7 +1,7 @@
 /*
   Style sheet of the flu wave monitor.
   build_site.py copies this file unchanged to website/public/style.css.
-  Parts: 1. page  2. header  3. status line  4. sections  5. chart and switches  6. tables  7. footer
+  Parts: 1. page  2. header, live mark and settings bar  3. status line and key figures  4. sections  5. chart and switches  6. tables and lists  7. footer
 */
 
 /* 1. Page: white background, one narrow column, system font. */
@@ -14,7 +14,7 @@ body {
 }
 
 main {
-  max-width: 820px;
+  max-width: 880px;
   margin: 0 auto;
   padding: 28px 20px 48px;
 }
@@ -23,12 +23,50 @@ a {
   color: #1a62b8;
 }
 
-/* 2. Header: title on the left, "Developed at" and the TUM logo on the right. */
+/* 2. Header: title on the left, "Developed at" and the TUM logo on the right; settings bar below. */
 .top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+
+.title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #dc3c3d;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffff;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
 }
 
 h1 {
@@ -51,9 +89,40 @@ h1 {
   height: 22px;
 }
 
+.settings {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 8px 0;
+  border-top: 1px solid #e6e6e6;
+  border-bottom: 1px solid #e6e6e6;
+  overflow-x: auto;
+  color: #666666;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.settings select,
+.settings button {
+  margin: 0 2px;
+  padding: 2px 4px;
+  border: 1px solid #d0d0d0;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #191919;
+  font: inherit;
+}
+
+.settings button {
+  margin-left: auto;
+  cursor: pointer;
+}
+
 /* 3. Status line: one line, the colour supports the icon and the words. */
 .status {
-  margin: 28px 0 24px;
+  margin: 20px 0 8px;
   padding: 14px 16px;
   border-left: 5px solid;
   border-radius: 6px;
@@ -77,6 +146,59 @@ h1 {
 
 .status-quiet .status-icon {
   color: #0aac23;
+}
+
+.custom-note {
+  margin: 0;
+  color: #666666;
+  font-size: 13px;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.figure {
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: #f6f6f6;
+}
+
+.figure p {
+  margin: 0;
+}
+
+.figure-label {
+  color: #444444;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.figure-value {
+  margin: 4px 0 2px !important;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.figure-note {
+  color: #666666;
+  font-size: 12px;
+}
+
+.dates {
+  margin: 10px 0 0;
+  color: #666666;
+  font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  .figures {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 /* 4. Sections: shown sections with a plain heading; dropdowns with a small arrow. */
@@ -163,11 +285,21 @@ details[open] > summary::before {
 }
 
 .chart svg {
+  display: block;
   width: 100%;
   height: auto;
 }
 
-/* 6. Tables. */
+/* 6. Tables and lists. */
+.sources {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.sources li {
+  margin-bottom: 6px;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -202,12 +334,14 @@ footer p {
   margin: 0 0 8px;
 }
 
-.imprint summary {
-  font-weight: 600;
+.imprint-title {
+  margin: 20px 0 0;
+  color: #191919;
+  font-size: 14px;
 }
 
-.imprint h2 {
-  margin: 12px 0 4px;
+.imprint-columns h3 {
+  margin: 10px 0 4px;
   color: #191919;
   font-size: 13px;
 }

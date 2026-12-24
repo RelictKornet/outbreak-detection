@@ -44,24 +44,28 @@ Decisions that are valid now, each with its date. When a decision changes, its e
 - **2026-12-24: Data come straight from RKI's GitHub repositories.** `data/download_data.py` fetches the
   newest version of each file and records its commit in `data/raw/versions.csv`; any earlier version
   can be fetched again from that commit.
-- **2026-12-24: The website shows one signal and one method:** the national influenza wastewater curve
-  (AMELAG, the most established German source) with the normal CUSUM of iteration 2, the method that
-  alarmed before or at the official wave start without false alarms. It reports an alarm and a level
-  relative to summer, never a probability.
-- **2026-12-24: Hosting on GitHub Pages, built by a GitHub Actions workflow:** plain HTML and CSS
-  written by Python, the chart as SVG, no JavaScript and no server. The workflow checks for new RKI
-  data hourly on Wednesdays and every morning, and commits the new data, results and website.
+- **2026-12-24: The website opens with one signal and one method:** the national influenza wastewater
+  curve (AMELAG, the most established German source) with the normal CUSUM of iteration 2, the method
+  that alarmed before or at the official wave start without false alarms. RSV and SARS-CoV-2 from the
+  same source can be chosen in the settings bar. It reports an alarm and a level relative to summer,
+  never a probability.
+- **2026-12-24: Hosting on GitHub Pages, built by a GitHub Actions workflow:** HTML and CSS written by
+  Python, one plain JavaScript file for the settings, no server and no outside requests. The workflow
+  checks for new RKI data hourly on Wednesdays and every morning, and commits the new data, results
+  and website.
 - **2026-12-24: The repository is public and the website is published** at
   https://outbreak-detector.live (repository variable `PUBLISH_WEBSITE=true`). A privacy statement is
   still missing.
-- **2026-12-24: Minimal page:** one status line at the top, then the chart, the latest numbers and the
-  track record; only the explanation of the method (and the imprint in the footer) sit in dropdowns.
-  Sections, order and shown/dropdown are set in `config.WEBSITE_SECTIONS`. Header: "Developed at"
-  with the TUM logo. Footer: student, supervisor (Yingze Hou), professorship (Prof. Jingui Xie) and
-  the imprint of the professorship and TUM Campus Heilbronn gGmbH.
-- **2026-12-24: Trend line on the website:** straight line through log10 of the last 4 weeks of the
-  current season, continued 3 weeks; shown as "if nothing changed, not a forecast", not evaluated like
-  the alarm. Each season and the trend line can be switched on and off on the page (checkboxes and
-  CSS, no JavaScript).
+- **2026-12-24: Settings on the website:** a one-line settings bar lets visitors change the virus
+  (flu, RSV, SARS-CoV-2), ARL0, the tuned rise, the summer baseline weeks and the trend weeks; defaults
+  are the values of iteration 2. This needs one JavaScript file (`website/monitor.js`), which mirrors
+  `shared/season_monitor.py`; a test checks both give the same alarms and predictions.
+- **2026-12-24: Page layout:** LIVE mark and title, settings bar, status line, four key figures (level
+  now, change since last week, share of last wave's peak, prediction for the end of the year), chart,
+  track record, official sources; only the explanation sits in a dropdown; the imprint is shown in the
+  footer. No "people infected" figure, because wastewater gives no validated count of infections.
+- **2026-12-24: Chart and prediction:** the chart runs January to December, one line per calendar year.
+  The prediction runs to 31 December: the equal-weight average on the log scale of the continued trend
+  of the last 4 weeks and of the change earlier years showed over the same calendar weeks.
 - **2026-12-24: The website rebuilds on every push** that changes the settings, the website files or
   the iteration 2 code, as well as on new data.

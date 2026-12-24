@@ -1,63 +1,76 @@
 <!DOCTYPE html>
 <!--
-  Website template: flu wave monitor
-  build_site.py fills in every placeholder in double curly brackets, puts the
-  sections listed in shared/config.py (WEBSITE_SECTIONS) in the sections slot,
-  and writes the result to website/public/index.html.
-  Parts: 1. header  2. one-line status  3. sections  4. footer with credits and imprint
+  Website template: outbreak detector
+  build_site.py fills in every placeholder in double curly brackets (title, settings
+  bar, sections, data, names) and writes the result to website/public/index.html.
+  monitor.js then computes the alarm for the chosen settings and fills every element
+  with an id or a data-field attribute.
+  Parts: 1. header with live mark  2. settings bar  3. status line and key figures  4. sections  5. footer with credits and imprint
 -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{TITLE}}</title>
-  <meta name="description" content="Early warning of flu waves in Germany from wastewater data, updated every week.">
+  <meta name="description" content="Early warning of flu, RSV and COVID-19 waves in Germany from wastewater data, updated every week.">
   <link rel="stylesheet" href="style.css">
-  <!-- Rules that hide a chart line while its switch is off, written by build_site.py. -->
-  <style>
-{{SWITCH_RULES}}
-  </style>
+  <script src="monitor.js" defer></script>
 </head>
 <body>
   <main>
-    <!-- 1. Header: title on the left, TUM logo on the right. -->
+    <!-- 1. Header: live mark and title on the left, TUM logo on the right. -->
     <header class="top">
-      <h1>{{TITLE}}</h1>
+      <div class="title-group">
+        <span class="live" title="Updated automatically within about an hour of every RKI data release"><span class="live-dot" aria-hidden="true"></span>LIVE</span>
+        <h1>{{TITLE}}</h1>
+      </div>
       <a class="tum" href="https://www.tum.de/">Developed at <img src="tum-logo.svg" alt="Technical University of Munich (TUM)"></a>
     </header>
 
-    <!-- 2. One-line status. -->
-    <p class="status {{STATUS_CLASS}}"><span class="status-icon" aria-hidden="true">{{STATUS_ICON}}</span> {{STATUS_LINE}}</p>
+    <!-- 2. Settings bar: one line, defaults from shared/config.py. -->
+{{SETTINGS}}
 
-    <!-- 3. Sections, each shown or as a dropdown, as set in shared/config.py. -->
+    <!-- 3. Status line and key figures, written by monitor.js. -->
+    <p class="status status-quiet" id="status">Computing the alarm…</p>
+    <noscript><p class="status status-quiet">This page computes the alarm in your browser and needs JavaScript.</p></noscript>
+    <p class="custom-note" id="custom-note" hidden>Custom settings: this is not the evaluated method. Use “reset” to return to it.</p>
+    <div class="figures">
+      <div class="figure"><p class="figure-label"><span data-field="virus"></span> virus in wastewater now</p><p class="figure-value" data-field="level_now"></p><p class="figure-note">times the normal summer level</p></div>
+      <div class="figure"><p class="figure-label">Change since last week</p><p class="figure-value" data-field="change_week"></p><p class="figure-note" data-field="change_week_note"></p></div>
+      <div class="figure"><p class="figure-label">Compared with last wave</p><p class="figure-value" data-field="share_of_peak"></p><p class="figure-note" data-field="share_of_peak_note"></p></div>
+      <div class="figure"><p class="figure-label">Prediction for <span data-field="prediction_day"></span></p><p class="figure-value" data-field="prediction_level"></p><p class="figure-note">times the normal summer level</p></div>
+    </div>
+    <p class="dates">Data published by RKI <span data-field="data_published"></span> · next data expected <span data-field="next_release"></span> · website updated {{UPDATED}}</p>
+
+    <!-- 4. Sections, each shown or as a dropdown, as set in shared/config.py. -->
 {{SECTIONS}}
 
-    <!-- 4. Footer: credits, data, imprint. -->
+    <!-- 5. Footer: credits, data, imprint. -->
     <footer>
       <p>Developed by {{STUDENT}} (student) at the Business Analytics Professorship ({{PROFESSOR}}), TUM School of Management, TUM Campus Heilbronn. Supervisor: <a href="{{SUPERVISOR_URL}}">{{SUPERVISOR}}</a>.</p>
       <p>Data: Robert Koch-Institut and Umweltbundesamt, wastewater surveillance AMELAG (<a href="https://github.com/robert-koch-institut/Abwassersurveillance_AMELAG">open data</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Code: <a href="https://github.com/RelictKornet/outbreak-detection">GitHub</a>. A research project, not an official warning and not medical advice.</p>
-      <details class="imprint">
-        <summary>Imprint (Impressum)</summary>
-        <div class="imprint-columns">
-          <div>
-            <h2>Business Analytics Professorship (CDT)</h2>
-            <p>Associate Professor of Business Analytics, TUM School of Management (TUM Campus Heilbronn)<br>
-            Center for Digital Transformation (CDT)<br>
-            Bildungscampus 9, 74076 Heilbronn, Germany<br>
-            jingui.xie@tum.de</p>
-          </div>
-          <div>
-            <h2>TUM Campus Heilbronn gGmbH</h2>
-            <p>Bildungscampus 2, 74076 Heilbronn, Germany<br>
-            Managing Director (Vertretungsberechtigte Geschäftsführerin): Diana Clement<br>
-            Responsible under § 18 Abs. 2 MStV: Diana Clement<br>
-            HRB 765706 (Amtsgericht Stuttgart) · USt.-IdNr.: DE319371320<br>
-            +49 (0) 7131 264180 · info.hn@chn.tum.de<br>
-            <a href="https://chn.tum.de/de/legal-and-privacy/kontakt">Kontakt – TUM Campus Heilbronn</a> · <a href="https://chn.tum.de/de/legal-and-privacy/impressum">Impressum</a></p>
-          </div>
+      <h2 class="imprint-title">Imprint (Impressum)</h2>
+      <div class="imprint-columns">
+        <div>
+          <h3>Business Analytics Professorship (CDT)</h3>
+          <p>Associate Professor of Business Analytics, TUM School of Management (TUM Campus Heilbronn)<br>
+          Center for Digital Transformation (CDT)<br>
+          Bildungscampus 9, 74076 Heilbronn, Germany<br>
+          jingui.xie@tum.de</p>
         </div>
-      </details>
+        <div>
+          <h3>TUM Campus Heilbronn gGmbH</h3>
+          <p>Bildungscampus 2, 74076 Heilbronn, Germany<br>
+          Managing Director (Vertretungsberechtigte Geschäftsführerin): Diana Clement<br>
+          Responsible under § 18 Abs. 2 MStV: Diana Clement<br>
+          HRB 765706 (Amtsgericht Stuttgart) · USt.-IdNr.: DE319371320<br>
+          +49 (0) 7131 264180 · info.hn@chn.tum.de<br>
+          <a href="https://chn.tum.de/de/legal-and-privacy/kontakt">Kontakt – TUM Campus Heilbronn</a> · <a href="https://chn.tum.de/de/legal-and-privacy/impressum">Impressum</a></p>
+        </div>
+      </div>
     </footer>
   </main>
+  <!-- Weekly data of every virus and the settings of shared/config.py, written by build_site.py. -->
+  <script type="application/json" id="data">{{DATA_JSON}}</script>
 </body>
 </html>

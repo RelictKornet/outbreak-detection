@@ -124,26 +124,43 @@ WEBSITE_FOLDER = "website/public"
 # Set how many days after a wastewater release the next one is expected (AMELAG publishes weekly).
 DAYS_BETWEEN_RELEASES = 7
 
-# 5.2 What a visitor sees first (change these values, then push: the website rebuilds itself)
+# 5.2 Settings bar on the website (one line at the top; visitors change these values in the browser)
+# The default of every setting is the value used in iteration 2 above, so the website opens with the evaluated method.
+# Set the viruses a visitor can choose: [AMELAG column typ, short name on the page] (RKI AMELAG).
+WEBSITE_VIRUSES = [
+    ["Influenza A+B", "Flu"],
+    ["RSV A+B", "RSV"],
+    ["SARS-CoV-2", "COVID-19"],
+]
+# Set the choices for the false-alarm budget in weeks (default ARL0_TARGET_WEEKS).
+WEBSITE_ARL0_CHOICES = [13, 26, 52, 104, 156]
+# Set the choices for the rise the CUSUM is tuned for (default CUSUM_OUTBREAK_FACTOR).
+WEBSITE_OUTBREAK_FACTOR_CHOICES = [1.25, 1.5, 2.0, 3.0, 4.0]
+# Set the choices for the first summer baseline week (default BASELINE_FIRST_WEEK).
+WEBSITE_BASELINE_FIRST_WEEK_CHOICES = list(range(18, 31))
+# Set the choices for the last summer baseline week (default BASELINE_LAST_WEEK).
+WEBSITE_BASELINE_LAST_WEEK_CHOICES = list(range(30, 39))
+# Set the default number of recent weeks whose trend enters the prediction to 31 December (modelling choice: one month).
+WEBSITE_TREND_WEEKS_USED = 4
+# Set the choices for the weeks of the trend.
+WEBSITE_TREND_WEEKS_USED_CHOICES = [2, 3, 4, 5, 6, 8]
+# Set the fewest summer weeks with data a season needs to be shown (modelling choice: RSV data start in autumn 2024).
+WEBSITE_MIN_BASELINE_WEEKS = 6
+
+# 5.3 Page layout
 # Set the title in the top left corner of the page.
-WEBSITE_TITLE = "Flu wave monitor Germany"
-# List the sections below the one-line status, in the order they appear.
+WEBSITE_TITLE = "Outbreak detector Germany"
+# List the sections below the status line, in the order they appear.
 # Each entry: [file in website/sections/ without .html, heading on the page, "shown" = always visible, "dropdown" = folded until clicked].
 # Delete an entry to remove its section; move an entry to change the order.
 WEBSITE_SECTIONS = [
-    ["chart", "Flu virus in wastewater, season by season", "shown"],
-    ["numbers", "Latest numbers", "shown"],
+    ["chart", "Virus in wastewater, January to December", "shown"],
     ["track_record", "Track record", "shown"],
-    ["method", "How the alarm works", "dropdown"],
+    ["sources", "Data sources (official, free to download)", "shown"],
+    ["method", "How the alarm and the prediction work", "dropdown"],
 ]
-# Set how many weeks of each season the chart shows, counted from calendar week 40 (30 weeks reach about week 18).
-WEBSITE_CHART_WEEKS = 30
-# Set how many recent weeks define the trend line of the current season (modelling choice: one month).
-WEBSITE_TREND_WEEKS_USED = 4
-# Set how many weeks the trend line continues past the newest data (modelling choice).
-WEBSITE_TREND_WEEKS_AHEAD = 3
 
-# 5.3 People named in the footer
+# 5.4 People named in the footer
 # Set the student who built the project.
 WEBSITE_STUDENT = "Jonas Schmidt"
 # Set the supervisor.

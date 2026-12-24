@@ -56,16 +56,17 @@ iteration_2_wastewater/
   results/                    CSV files written by the two scripts
   figures/                    figure written by wastewater_vs_cases.py
 website/
-  build_site.py               runs the method on the newest data and writes website/public/
+  build_site.py               writes website/public/: the page, its settings bar and the weekly data
+  monitor.js                  runs the method in the browser with the visitor's settings
   template.html, style.css    page frame and style
-  sections/                   one file per page section (chart, numbers, track record, method)
+  sections/                   one file per page section (chart, track record, sources, method)
   tum-logo.svg                logo in the header
   public/                     the built website (generated, not edited by hand)
 data/
   download_data.py            downloads the newest RKI files
   SOURCES.md                  where the data come from
   raw/                        the RKI files and versions.csv (commit of each file)
-tests/                        known-answer tests for detectors, calibration and week labels
+tests/                        known-answer tests; website and Python give the same results
 .github/workflows/update.yml  weekly update: download, test, rerun iteration 2, rebuild the website
 DECISIONS.md                  the decisions behind the method, with dates
 ```
@@ -84,16 +85,22 @@ python3 iteration_2_wastewater/wastewater_vs_cases.py
 python3 website/build_site.py                       # then open website/public/index.html
 ```
 
-## Website settings
+## Website
 
-What the website shows first is set in `shared/config.py`, part 5: the title, which sections appear
-in which order and whether each is shown or folded into a dropdown, how many weeks the chart shows,
-and how many weeks the trend line uses and continues. Change a value, check it locally with
-`python3 website/build_site.py`, then push: the website rebuilds and goes live within minutes.
+https://outbreak-detector.live shows the current alarm, four key figures (level now, change since last
+week, share of last wave's peak, prediction for the end of the year) and a January-to-December chart
+with one line per year. A settings bar at the top lets visitors change the virus (flu, RSV,
+SARS-CoV-2), the false-alarm budget, the size of rise the detector is tuned for, the summer baseline
+weeks and the weeks of the trend; the page opens with the settings evaluated in iteration 2.
 
-The chart shows every season since 2024/25 and a dashed trend line that continues the growth of the
-last weeks of the current season. Visitors can switch each line on and off. The trend line shows where
-the curve would go if nothing changed; it is not a forecast.
+The method runs in the browser (`website/monitor.js`), as a line-by-line mirror of
+`shared/season_monitor.py`; `tests/test_website_monitor.py` checks that both give the same alarms and
+predictions. The prediction to 31 December averages, on the log scale, the trend of the last weeks and
+the change earlier years showed over the same calendar weeks. It is a rough guide, not a forecast.
+
+Defaults and choices of the settings bar, and which sections are shown or folded, are set in
+`shared/config.py`, part 5. To look at the website locally: `python3 website/build_site.py`, then open
+`website/public/index.html`.
 
 ## Weekly update
 

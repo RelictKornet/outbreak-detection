@@ -1,16 +1,16 @@
 # =============================================================================
-# Tests for week labels, seasons and the trend line
+# Tests for week labels, seasons and the prediction
 # -----------------------------------------------------------------------------
 # What this file does:
 #   Checks the ISO week labels, the end day of a week and the season a week
 #   belongs to, on dates whose answer can be looked up in a calendar, and the
-#   trend line on levels whose growth is known.
+#   prediction on values whose growth is known.
 #
 # Agenda:
 #   1. Imports
 #   2. Week labels
 #   3. Seasons
-#   4. Trend line
+#   4. Prediction
 #
 # How to run (from the Code folder):
 #   python3 -m pytest
@@ -21,13 +21,18 @@
 # 1. Imports
 # -----------------------------------------------------------------------------
 
-# Import date to build test dates.
-from datetime import date
+# Import date and timedelta to build test dates.
+from datetime import date, timedelta
+
+# Import numpy for the square root.
+import numpy as np
+# Import pandas to build small weekly tables.
+import pandas as pd
 
 # Import the week functions under test.
 from shared.rki_data import iso_week_label, week_label_to_sunday
-# Import the season and trend functions under test.
-from shared.season_monitor import continue_trend, season_of_week
+# Import the season and prediction functions under test.
+from shared.season_monitor import predict_rest_of_year, season_of_week
 
 
 # -----------------------------------------------------------------------------
@@ -71,20 +76,47 @@ def test_season_of_week():
 
 
 # -----------------------------------------------------------------------------
-# 4. Trend line
+# 4. Prediction
 # -----------------------------------------------------------------------------
 
-# Define a test: levels that double every week keep doubling.
-def test_continue_trend_of_a_doubling():
-    """Levels 1, 2, 4, 8 continue as 8, 16, 32."""
-    # Continue the trend for two weeks.
-    continued = continue_trend([1, 2, 4, 8], 4, 2)
-    # Check every continued level.
-    assert [round(level, 6) for level in continued] == [8, 16, 32]
+# Define a function that builds a small weekly table with Wednesdays as week ends.
+def weekly_table(first_wednesday, values):
+    """Take the first Wednesday and the weekly values; return a table with week_label, week_end and value."""
+    # Start an empty list for the rows.
+    rows = []
+    # Go through the values.
+    for index in range(len(values)):
+        # Find the Wednesday of this week.
+        week_end = first_wednesday + timedelta(days=7 * index)
+        # Keep label, end day and value.
+        rows.append({"week_label": iso_week_label(week_end), "week_end": week_end, "value": values[index]})
+    # Return the table.
+    return pd.DataFrame(rows)
 
 
-# Define a test: a single week gives no trend.
-def test_continue_trend_needs_two_weeks():
-    """One level is not enough for a trend."""
-    # Check that no trend comes back.
-    assert continue_trend([5], 4, 3) is None
+# Define a test: without earlier years, a doubling trend keeps doubling until 31 December.
+def test_prediction_follows_the_trend():
+    """Values 1, 2, 4, 8 ending Wed 16 Dec 2026 continue as 16 (23 Dec) and 32 (30 Dec)."""
+    # Build four weeks ending on Wednesday 16 Dec 2026.
+    table = weekly_table(date(2026, 11, 25), [1, 2, 4, 8])
+    # Predict the rest of the year with a trend over 4 weeks.
+    predictions = predict_rest_of_year(table, 4)
+    # Check the predicted weeks and values.
+    assert [(row[0], round(row[2], 6)) for row in predictions] == [("2026-W52", 16), ("2026-W53", 32)]
+
+
+# Define a test: a flat trend and an earlier year that doubled give the average of both on the log scale.
+def test_prediction_combines_trend_and_earlier_year():
+    """Flat trend (x1) and last year doubling from week 51 to 52 (x2) give x sqrt(2) in week 52; week 53 has no earlier year."""
+    # Build last year: weeks 51 and 52 of 2025 (Wednesdays 17 and 24 Dec 2025) with a doubling.
+    last_year = weekly_table(date(2025, 12, 17), [10, 20])
+    # Build the current year: three flat weeks ending on Wednesday 16 Dec 2026 (week 51).
+    this_year = weekly_table(date(2026, 12, 2), [5, 5, 5])
+    # Join both years, oldest first.
+    table = pd.concat([last_year, this_year], ignore_index=True)
+    # Predict the rest of the year.
+    predictions = predict_rest_of_year(table, 3)
+    # Check week 52: the average of no change and a doubling on the log scale.
+    assert predictions[0][0] == "2026-W52" and abs(predictions[0][2] - 5 * np.sqrt(2)) < 1e-9
+    # Check week 53: no earlier year has week 53, so the flat trend alone.
+    assert predictions[1][0] == "2026-W53" and abs(predictions[1][2] - 5) < 1e-9

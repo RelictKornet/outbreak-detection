@@ -12,7 +12,7 @@
 #   3. Fitting the outbreak-free baseline
 #   4. Calibrating the CUSUM to the same ARL0
 #   5. Running one season
-#   6. Continuing the current trend
+#   6. Predicting the rest of the calendar year (website)
 #
 # How to use:
 #   monitor = run_season(signal_table, 2026, make_calibration_series(rng))
@@ -23,6 +23,9 @@
 # 1. Imports
 # -----------------------------------------------------------------------------
 
+# Import timedelta to step from week to week.
+from datetime import timedelta
+
 # Import numpy for logarithms and standard deviations.
 import numpy as np
 
@@ -32,6 +35,8 @@ from shared import config
 from shared.calibration import calibrate_threshold
 # Import the normal CUSUM, which suits values that are roughly normal on a log scale.
 from shared.detectors import normal_cusum_first_alarm
+# Import the function that writes ISO week labels.
+from shared.rki_data import iso_week_label
 # Import the function that simulates outbreak-free standardised values.
 from shared.simulation import make_standard_normal_series
 
@@ -153,27 +158,70 @@ def run_season(signal_table, season_year, normal_series_list):
 
 
 # -----------------------------------------------------------------------------
-# 6. Continuing the current trend
+# 6. Predicting the rest of the calendar year (website)
 # -----------------------------------------------------------------------------
 
-# Define a function that continues the growth of the last weeks as a straight line on the log scale.
-def continue_trend(levels, weeks_used, weeks_ahead):
-    """Take the weekly levels so far, how many recent weeks to fit and how many weeks to continue; return the continued levels (first = newest observed level), or None with fewer than 2 weeks."""
+# Define a function that moves a week label such as "2026-W51" a number of years back.
+def label_years_back(week_label, years_back):
+    """Take a week label and a number of years; return the same week that many years earlier, such as "2025-W51"."""
+    # Subtract the years from the year part and keep the week part.
+    return f"{int(week_label[:4]) - years_back}{week_label[4:]}"
+
+
+# Define a function that predicts every remaining week of the newest week's calendar year.
+def predict_rest_of_year(signal_table, weeks_used):
+    """Take the weekly table (week_label, week_end, value), oldest week first, and the weeks of the trend; return a list of [week label, week end, predicted value] up to 31 December."""
+    # Take the newest week.
+    newest = signal_table.iloc[-1]
     # Take the most recent weeks that define the trend.
-    recent_levels = list(levels)[-weeks_used:]
-    # A trend needs at least two weeks.
-    if len(recent_levels) < 2:
-        # Return no trend.
-        return None
-    # Number the recent weeks 0, 1, 2, ...
-    week_numbers = np.arange(len(recent_levels))
-    # Fit a straight line to log10 of the levels; its slope is the change in log10 per week.
-    slope_per_week = np.polyfit(week_numbers, np.log10(recent_levels), 1)[0]
-    # Start the continued line at the newest observed level, so it joins the curve.
-    continued_levels = [recent_levels[-1]]
-    # Go through the weeks ahead.
-    for week_ahead in range(1, weeks_ahead + 1):
-        # Multiply the newest level by the weekly growth factor once per week ahead.
-        continued_levels.append(recent_levels[-1] * 10 ** (slope_per_week * week_ahead))
-    # Return the continued levels.
-    return continued_levels
+    recent_values = signal_table["value"].tail(weeks_used).tolist()
+    # Start with no trend, for a series that is too short.
+    slope_per_week = 0.0
+    # Fit a straight line to log10 of the recent values when there are at least two weeks.
+    if len(recent_values) >= 2:
+        # Its slope is the change in log10 per week.
+        slope_per_week = np.polyfit(np.arange(len(recent_values)), np.log10(recent_values), 1)[0]
+    # Look up every value by its week label.
+    value_by_label = dict(zip(signal_table["week_label"], signal_table["value"]))
+    # Count how many earlier years the data could contain.
+    n_earlier_years = int(newest["week_label"][:4]) - int(signal_table["week_label"].iloc[0][:4])
+    # Start an empty list for the predictions.
+    predictions = []
+    # Start one week after the newest week.
+    week_end = newest["week_end"] + timedelta(days=7)
+    # Count the weeks ahead.
+    weeks_ahead = 1
+    # Go on until the week ends in the next calendar year.
+    while week_end.year == newest["week_end"].year:
+        # Write the label of the predicted week.
+        week_label = iso_week_label(week_end)
+        # Forecast 1, the trend: continue the slope of the recent weeks.
+        trend_log_change = slope_per_week * weeks_ahead
+        # Start an empty list for forecast 2, the change in earlier years over the same calendar weeks.
+        earlier_log_changes = []
+        # Go through the earlier years.
+        for years_back in range(1, n_earlier_years + 1):
+            # Look up the value in the same week as the newest week, that many years earlier.
+            start_value = value_by_label.get(label_years_back(newest["week_label"], years_back))
+            # Look up the value in the predicted week, that many years earlier.
+            end_value = value_by_label.get(label_years_back(week_label, years_back))
+            # Use the year only when both weeks have data.
+            if start_value is not None and end_value is not None:
+                # Keep its change on the log scale.
+                earlier_log_changes.append(np.log10(end_value / start_value))
+        # Combine both forecasts with equal weights when earlier years exist, otherwise use the trend alone.
+        if len(earlier_log_changes) > 0:
+            # Average the trend and the mean change of the earlier years.
+            log_change = (trend_log_change + np.mean(earlier_log_changes)) / 2
+        # Use the trend alone otherwise.
+        else:
+            # Keep the trend.
+            log_change = trend_log_change
+        # Keep the predicted week.
+        predictions.append([week_label, week_end, newest["value"] * 10 ** log_change])
+        # Move one week on.
+        week_end = week_end + timedelta(days=7)
+        # Count it.
+        weeks_ahead = weeks_ahead + 1
+    # Return the predictions.
+    return predictions
