@@ -40,32 +40,42 @@ a {
 .live {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: #dc3c3d;
-  color: #ffffff;
+  gap: 7px;
+  padding: 3px 9px 3px 7px;
+  border: 1.5px solid #dc3c3d;
+  border-radius: 999px;
+  color: #dc3c3d;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
 }
 
 .live-dot {
-  width: 8px;
-  height: 8px;
+  position: relative;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: #ffffff;
-  animation: pulse 1.6s ease-in-out infinite;
+  background: #dc3c3d;
 }
 
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.25; }
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #dc3c3d;
+  animation: recording 1.5s ease-out infinite;
+}
+
+@keyframes recording {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(2.6); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .live-dot {
+  .live-dot::after {
     animation: none;
+    opacity: 0;
   }
 }
 
