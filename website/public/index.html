@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<!--
+  Website template: flu wave monitor
+  build_site.py fills in every {{PLACEHOLDER}} and writes the result to website/public/index.html.
+  Sections: 1. status  2. newest data  3. chart  4. track record  5. method  6. data and disclaimer
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flu wave monitor for Germany</title>
+  <meta name="description" content="Early warning of flu waves in Germany from wastewater data, updated every week.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Germany · influenza · wastewater</p>
+      <h1>Flu wave monitor</h1>
+      <p class="lead">An early-warning signal for flu waves, computed every week from the amount of flu virus in German wastewater.</p>
+    </header>
+
+    <!-- 1. Status -->
+    <section class="status status-alarm">
+      <p class="status-title"><span class="status-icon" aria-hidden="true">&#9650;</span> Alarm: a flu wave is building (season 2026/27)</p>
+      <p>The wastewater alarm went off in week 46/2026; these data were published on 18 Nov 2026.</p>
+    </section>
+
+    <!-- 2. Newest data -->
+    <section class="facts">
+      <div><p class="fact-label">Newest data</p><p class="fact-value">week ending 16 Dec 2026</p></div>
+      <div><p class="fact-label">Published</p><p class="fact-value">23 Dec 2026</p></div>
+      <div><p class="fact-label">Flu virus in wastewater</p><p class="fact-value">8.1× the summer level</p></div>
+      <div><p class="fact-label">Next release expected</p><p class="fact-value">30 Dec 2026</p></div>
+    </section>
+
+    <!-- 3. Chart -->
+    <section>
+      <h2>Flu virus in wastewater, season by season</h2>
+      <img class="chart" src="chart.svg" alt="Line chart of the national flu virus level in wastewater as a multiple of the summer level, for the current and earlier seasons, with the alarm level and the current alarm marked.">
+    </section>
+
+    <!-- 4. Track record -->
+    <section>
+      <h2>Track record</h2>
+      <p>The same method, applied to earlier seasons, compared with the official start of the flu wave announced afterwards by the Robert Koch-Institut.</p>
+      <table>
+        <thead><tr><th>Season</th><th>Wastewater alarm</th><th>Official start of the flu wave</th></tr></thead>
+        <tbody>
+<tr><td>2026/27</td><td>week 46/2026</td><td>not announced yet</td></tr>
+<tr><td>2025/26</td><td>week 48/2025</td><td>week 48/2025</td></tr>
+<tr><td>2024/25</td><td>week 49/2024</td><td>week 51/2024</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 5. Method -->
+    <section>
+      <h2>How it works</h2>
+      <p>Treatment plants across Germany measure flu virus in wastewater, which covers everyone connected, whether or not they see a doctor. Each week the national level is compared with its level in the previous summer, when there is no flu wave.</p>
+      <p>A CUSUM detector adds up the evidence for a rise week by week: it collects evidence whenever the level is above 1.41 times the summer level (half of a doubling) and raises the alarm once the evidence crosses a threshold. The threshold is set so that, on wastewater-like noise without a flu wave, a false alarm occurs less than once a year.</p>
+      <p>The alarm is a signal that a flu wave is building, not a forecast of its size, and not a probability.</p>
+    </section>
+
+    <!-- 6. Data and disclaimer -->
+    <footer>
+      <p><strong>Data:</strong> Robert Koch-Institut and Umweltbundesamt, wastewater surveillance AMELAG (<a href="https://github.com/robert-koch-institut/Abwassersurveillance_AMELAG">open data</a>), licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The data are not changed; the alarm is computed from them.</p>
+      <p><strong>Code and method:</strong> <a href="https://github.com/RelictKornet/outbreak-detection">github.com/RelictKornet/outbreak-detection</a>, including the evaluation on earlier seasons.</p>
+      <p><strong>Note:</strong> This is an independent research project, not an official warning of any authority, and not medical advice.</p>
+    </footer>
+  </main>
+</body>
+</html>

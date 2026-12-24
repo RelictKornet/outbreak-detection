@@ -1,0 +1,7 @@
+season,summer_level,noise_sd_log10,shift_sd,threshold,arl0_reached,alarm_week,alarm_published,level_at_alarm_vs_summer,rki_wave_start,weeks_before_rki_start,false_alarm_next_summer,signal
+2024/25,2917.263442,0.012257,24.560467,0.0,1001.0,2024-W49,2024-12-11,1.45,2024-W51,2.0,none,Wastewater
+2024/25,128.061487,0.051559,5.838594,0.0,452.164,2024-W40,2024-10-10,1.47,2024-W51,11.0,2025-W22,Reported cases
+2025/26,2762.911118,0.020569,14.635236,0.0,1001.0,2025-W48,2025-12-03,1.93,2025-W48,0.0,none,Wastewater
+2025/26,109.71335,0.082124,3.665559,0.246924,52.29,2025-W40,2025-10-09,2.18,2025-W48,8.0,2026-W34,Reported cases
+2026/27,2525.880359,0.02188,13.758436,0.0,1001.0,2026-W46,2026-11-18,1.55,,,no data yet,Wastewater
+2026/27,76.819557,0.1,3.010299,0.593483,52.062,2026-W40,2026-10-08,5.99,,,no data yet,Reported cases

@@ -1,0 +1,186 @@
+# =============================================================================
+# Weekly data update
+# -----------------------------------------------------------------------------
+# What this workflow does:
+#   Checks whether RKI has published new data. If so, it downloads the data,
+#   runs the tests, reruns iteration 2, rebuilds the website, commits the new
+#   files, and publishes the website (once publishing is switched on).
+#
+# Agenda:
+#   1. When it runs
+#   2. Job "update": download, check, rebuild, commit
+#   3. Job "publish": put website/public online with GitHub Pages
+#
+# How to use:
+#   Runs by itself. To run it by hand: GitHub > Actions > Weekly data update > Run workflow.
+#   Publishing starts once the repository variable PUBLISH_WEBSITE is set to true.
+# =============================================================================
+
+# Name the workflow as it appears on GitHub.
+name: Weekly data update
+
+# -----------------------------------------------------------------------------
+# 1. When it runs
+# -----------------------------------------------------------------------------
+# Start the workflow on a schedule and by hand.
+on:
+  # List the schedules (times in UTC).
+  schedule:
+    # Check every hour on Wednesdays from 11:00 to 20:00, because RKI publishes wastewater data on Wednesday around noon.
+    - cron: "0 11-20 * * 3"
+    # Check once every morning as a fallback, in case a release comes on another day.
+    - cron: "0 6 * * *"
+  # Allow starting the workflow by hand, which always rebuilds and publishes.
+  workflow_dispatch:
+
+# Never run two updates at the same time.
+concurrency:
+  # Use one queue for all runs of this workflow.
+  group: weekly-data-update
+  # Let a running update finish instead of cancelling it.
+  cancel-in-progress: false
+
+# Allow the workflow to commit files and to publish the website.
+permissions:
+  # Allow pushing commits with the new data.
+  contents: write
+  # Allow publishing to GitHub Pages.
+  pages: write
+  # Allow the proof of identity that GitHub Pages requires.
+  id-token: write
+
+# List the jobs.
+jobs:
+  # ---------------------------------------------------------------------------
+  # 2. Job "update": download, check, rebuild, commit
+  # ---------------------------------------------------------------------------
+  update:
+    # Run on a fresh Linux machine provided by GitHub.
+    runs-on: ubuntu-latest
+    # Tell the publish job whether anything new was built.
+    outputs:
+      # Pass on the result of the check step.
+      rebuilt: ${{ steps.check.outputs.rebuild }}
+    # List the steps of the job.
+    steps:
+      # Get the repository.
+      - name: Check out the repository
+        # Use GitHub's standard checkout action.
+        uses: actions/checkout@v7
+
+      # Install Python in the same version as on the local computer.
+      - name: Set up Python 3.12
+        # Use GitHub's standard Python action.
+        uses: actions/setup-python@v7
+        # Choose the version.
+        with:
+          # Use Python 3.12.
+          python-version: "3.12"
+
+      # Install the five libraries the project uses.
+      - name: Install the libraries
+        # Install them with pip.
+        run: python -m pip install numpy pandas scipy matplotlib pytest
+
+      # Download the newest RKI files; versions.csv only changes when RKI published something new.
+      - name: Download the newest RKI data
+        # Run the download script.
+        run: python data/download_data.py
+        # Give the script the workflow's access token, which raises GitHub's request limit.
+        env:
+          # Pass the token.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Decide whether to rebuild: when a raw file changed, or when the workflow was started by hand.
+      - name: Check for new data
+        # Name the step so later steps can read its result.
+        id: check
+        # Compare the raw data with the last commit and write the answer.
+        run: |
+          if [ -n "$(git status --porcelain data/raw)" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "rebuild=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "rebuild=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Run the tests before anything is rebuilt.
+      - name: Run the tests
+        # Only when there is something to rebuild.
+        if: steps.check.outputs.rebuild == 'true'
+        # Run pytest.
+        run: python -m pytest -p no:cacheprovider
+
+      # Rerun iteration 2 so its results always use the newest data.
+      - name: Rerun iteration 2
+        # Only when there is something to rebuild.
+        if: steps.check.outputs.rebuild == 'true'
+        # Run both scripts of iteration 2.
+        run: |
+          python iteration_2_wastewater/proxy_lead_lag.py
+          python iteration_2_wastewater/wastewater_vs_cases.py
+
+      # Rebuild the website from the newest data.
+      - name: Build the website
+        # Only when there is something to rebuild.
+        if: steps.check.outputs.rebuild == 'true'
+        # Run the build script.
+        run: python website/build_site.py
+
+      # Commit the new data, results and website, so the repository always matches what is online.
+      - name: Commit the update
+        # Only when there is something to rebuild.
+        if: steps.check.outputs.rebuild == 'true'
+        # Stage the generated folders, commit if anything changed, and push.
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/raw iteration_2_wastewater/results iteration_2_wastewater/figures website/public
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+          else
+            git commit -m "Data update $(date -u +%F)"
+            git push
+          fi
+
+  # ---------------------------------------------------------------------------
+  # 3. Job "publish": put website/public online with GitHub Pages
+  # ---------------------------------------------------------------------------
+  publish:
+    # Wait for the update job.
+    needs: update
+    # Publish only when switched on and when something was rebuilt.
+    if: vars.PUBLISH_WEBSITE == 'true' && needs.update.outputs.rebuilt == 'true'
+    # Run on a fresh Linux machine provided by GitHub.
+    runs-on: ubuntu-latest
+    # Use GitHub's Pages environment, which shows the website address.
+    environment:
+      # Use the standard environment name for GitHub Pages.
+      name: github-pages
+      # Show the address of the published website.
+      url: ${{ steps.deployment.outputs.page_url }}
+    # List the steps of the job.
+    steps:
+      # Get the repository including the commit the update job just pushed.
+      - name: Check out the newest commit
+        # Use GitHub's standard checkout action.
+        uses: actions/checkout@v7
+        # Choose the branch.
+        with:
+          # Take the newest state of main.
+          ref: main
+
+      # Package the website folder for GitHub Pages.
+      - name: Package the website
+        # Use GitHub's standard Pages upload action.
+        uses: actions/upload-pages-artifact@v5
+        # Choose the folder.
+        with:
+          # Publish exactly the built website.
+          path: website/public
+
+      # Put the packaged website online.
+      - name: Publish the website
+        # Name the step so the environment can show the address.
+        id: deployment
+        # Use GitHub's standard Pages deploy action.
+        uses: actions/deploy-pages@v5

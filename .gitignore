@@ -1,0 +1,9 @@
+# Files Python and pytest create while running.
+__pycache__/
+.pytest_cache/
+
+# Files macOS creates in every folder.
+.DS_Store
+
+# Editor settings.
+.vscode/

@@ -1,0 +1,56 @@
+# Decisions
+
+Decisions that are valid now, each with its date. When a decision changes, its entry is replaced.
+
+## Scope and method
+
+- **2026-12-24: Wastewater becomes the main extension; no further detection methods.** Following
+  supervisor feedback (meeting 1, 4 Dec 2026): CUSUM already performs well, so the project moves
+  detection upstream (wastewater as a leading signal) instead of adding Shiryaev–Roberts, EWMA, GLR or
+  Farrington. The choice of proxy is justified with lead-lag correlations
+  (`iteration_2_wastewater/proxy_lead_lag.py`) and the literature. Detecting the end of an outbreak is
+  postponed until after meeting 2.
+- **2026-12-24: Smaller outbreaks in the simulation:** sizes 1.1x, 1.2x and 1.3x added to 1.5x, 2x and
+  3x (supervisor feedback).
+- **2026-12-24: Calibration by bisection:** one function searches whole numbers (count rules) or
+  decimals (CUSUM). The Poisson CUSUM's ARL0 also moves in steps at baseline 10 and a doubling (one
+  week adds count * log(2) - 10), so no method reaches exactly the same ARL0. Each detector gets the
+  smallest threshold with ARL0 >= 52 weeks and its reached ARL0 is reported (fixed 65.9, jump 57.9,
+  CUSUM 59.9). Open: compare at exactly equal ARL0 through delay-versus-ARL0 curves (AMOC).
+- **2026-12-24: Case study uses one detector on two signals:** the normal CUSUM on log10 values, tuned
+  for a doubling, ARL0 >= 52 weeks, calibrated on simulated independent standard normal noise.
+  Baseline = previous summer (weeks 22–35); noise = standard deviation of week-to-week changes divided
+  by sqrt(2). Fixed threshold and jump rule are not run on real data: the flu wastewater curve sits at
+  the quantification floor in summer (noise 0.01–0.02 log10), so "mean + c SD" rules would fire at the
+  first small rise.
+- **2026-12-24: Detectors use the measured `viruslast`, never the smoothed `vorhersage`**, because RKI
+  refits the smoothed curve on all data at every update.
+- **2026-12-24: Evaluated flu seasons:** every season from 2024/25 up to the season of the newest week
+  (`config.FIRST_CASE_STUDY_SEASON`). Season 2023/24 has no wastewater summer before it.
+- **2026-12-24: RKI wave starts** (end-of-season weekly reports): 2024/25 week 51/2024 (first announced
+  as week 1/2025), 2025/26 week 48/2025.
+
+## Structure
+
+- **2026-12-24: Three parts plus shared code:** `iteration_1_simulation/` (fair comparison on simulated
+  data), `iteration_2_wastewater/` (wastewater against cases on RKI data) and `website/` (the method of
+  iteration 2 on the newest data). Detectors, calibration, simulation, RKI loading, the season method
+  and all fixed numbers live in `shared/`, so all parts use the same code and numbers.
+- **2026-12-24: Python 3.12** from python.org with numpy, pandas, scipy, matplotlib and pytest; 3.13 is
+  not installed on this Mac.
+
+## Data and website
+
+- **2026-12-24: Data come straight from RKI's GitHub repositories.** `data/download_data.py` fetches the
+  newest version of each file and records its commit in `data/raw/versions.csv`; any earlier version
+  can be fetched again from that commit.
+- **2026-12-24: The website shows one signal and one method:** the national influenza wastewater curve
+  (AMELAG, the most established German source) with the normal CUSUM of iteration 2, the method that
+  alarmed before or at the official wave start without false alarms. It reports an alarm and a level
+  relative to summer, never a probability.
+- **2026-12-24: Hosting on GitHub Pages, built by a GitHub Actions workflow:** plain HTML and CSS
+  written by Python, the chart as SVG, no JavaScript and no server. The workflow checks for new RKI
+  data hourly on Wednesdays and every morning, and commits the new data, results and website.
+- **2026-12-24: The repository is public and the website is published** at
+  https://outbreak-detector.live (repository variable `PUBLISH_WEBSITE=true`). The imprint is still
+  missing.
