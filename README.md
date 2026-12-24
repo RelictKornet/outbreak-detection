@@ -36,7 +36,11 @@ in 2024/25 and in the start week in 2025/26, without false alarms in the followi
 reported cases it alarmed in week 40 of every season, 8 to 11 weeks before the wave, because case
 counts rise all autumn, and it gave false alarms in the following summers. Current numbers:
 `iteration_2_wastewater/results/wastewater_vs_cases.csv` and
-`iteration_2_wastewater/figures/flu_season_alarms.pdf`.
+`iteration_2_wastewater/figures/flu_season_alarms.pdf`. A straight line on the log scale links the
+wastewater value to the reported cases per 100,000 people of the same week (R² 0.83 flu, 0.86 RSV,
+0.88 SARS-CoV-2, weeks since 2023-W40); it estimates this week's reported cases before the case
+numbers are complete (`iteration_2_wastewater/results/cases_from_wastewater.csv`). Unreported cases
+are not included.
 
 ## Repository layout
 
@@ -47,13 +51,15 @@ shared/                       code used by all parts
   calibration.py              ARL0 estimate and the one shared threshold search (bisection)
   simulation.py               simulated outbreak-free and outbreak series
   rki_data.py                 loading the RKI files, week labels, publication days
+  case_estimate.py            reported cases estimated from wastewater (straight line on log scale)
   season_monitor.py           the method of iteration 2: baseline, calibration, one season
 iteration_1_simulation/
   fair_comparison_demo.py     prints the delay table above
 iteration_2_wastewater/
   proxy_lead_lag.py           lag correlations wastewater vs cases (flu, RSV, SARS-CoV-2)
   wastewater_vs_cases.py      alarms per season on wastewater and on cases
-  results/                    CSV files written by the two scripts
+  cases_from_wastewater.py    reported cases per 100,000 estimated from wastewater
+  results/                    CSV files written by the three scripts
   figures/                    figure written by wastewater_vs_cases.py
 website/
   build_site.py               writes website/public/: the page, its settings bar and the weekly data
@@ -82,14 +88,15 @@ python3 -m pytest                                   # tests
 python3 iteration_1_simulation/fair_comparison_demo.py
 python3 iteration_2_wastewater/proxy_lead_lag.py
 python3 iteration_2_wastewater/wastewater_vs_cases.py
+python3 iteration_2_wastewater/cases_from_wastewater.py
 python3 website/build_site.py                       # then open website/public/index.html
 ```
 
 ## Website
 
-https://outbreak-detector.live shows four key figures (people ill now, website update, wave alarm,
-virus level now), a January-to-December wastewater chart with one line per year and a prediction to
-31 December, and the share of people ill per year since 2020 (RKI GrippeWeb). A settings bar at the
+https://outbreak-detector.live shows four key figures (reported cases now, estimated from wastewater;
+website update; wave alarm; virus level now) and a January-to-December wastewater chart with one line
+per year and a prediction to 31 December. A settings bar at the
 top lets visitors tick the viruses (flu, RSV, SARS-CoV-2, alone or combined), the false-alarm budget, the size of rise the detector is tuned for, the summer baseline
 weeks and the weeks of the trend; the page opens with the settings evaluated in iteration 2.
 
@@ -104,7 +111,7 @@ Defaults and choices of the settings bar, and which sections are shown or folded
 
 ## Weekly update
 
-RKI publishes the wastewater data every Wednesday around noon and GrippeWeb on Thursday. The workflow
+RKI publishes the wastewater data every Wednesday around noon and the notified cases on Thursday. The workflow
 in `.github/workflows/update.yml` checks every hour on Wednesdays, on Thursday mornings and once every
 morning. When RKI has
 published new data, it downloads them, runs the tests, reruns iteration 2, rebuilds the website and

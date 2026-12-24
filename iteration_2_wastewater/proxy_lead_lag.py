@@ -49,14 +49,8 @@ from shared.rki_data import iso_week_label, load_cases_weekly, load_wastewater_w
 # 2. Pairing each wastewater virus with its case file
 # -----------------------------------------------------------------------------
 
-# Store which case file belongs to which wastewater virus type.
-virus_pairs = {}
-# Pair influenza A and B in wastewater with notified influenza cases.
-virus_pairs["Influenza A+B"] = config.FLU_CASES_FILE
-# Pair RSV A and B in wastewater with notified RSV cases.
-virus_pairs["RSV A+B"] = config.RSV_CASES_FILE
-# Pair SARS-CoV-2 in wastewater with notified COVID-19 cases.
-virus_pairs["SARS-CoV-2"] = config.COVID_CASES_FILE
+# Take the case file of every wastewater virus from the settings file, so every script uses the same pairs.
+virus_pairs = config.CASE_FILE_OF_VIRUS
 
 
 # -----------------------------------------------------------------------------

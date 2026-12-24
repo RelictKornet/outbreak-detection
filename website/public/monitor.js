@@ -5,8 +5,7 @@
 //   Runs the method of iteration 2 on the weekly wastewater data inside the page,
 //   with the viruses and settings the visitor picks in the settings bar, and
 //   writes the key figures, the wastewater chart (January to December, with the
-//   prediction to 31 December), the chart of people ill (RKI GrippeWeb) and the
-//   track record. Every step of the method mirrors a function
+//   prediction to 31 December) and the track record. Every step of the method mirrors a function
 //   in shared/season_monitor.py, shared/detectors.py or shared/calibration.py
 //   (named in the comments); tests/test_website_monitor.py checks that both give
 //   the same alarms and predictions, also for combined viruses.
@@ -421,11 +420,11 @@ function readableLevel(level) {
 // 5. Drawing the chart
 // -----------------------------------------------------------------------------
 
-// Define a function that returns the colour of a calendar year, the same in both charts.
+// Define a function that returns the colour of a calendar year, the same whichever viruses are ticked.
 function yearColour(year, palette) {
   // The current year is always blue.
   if (year === palette.current) return CURRENT_COLOUR;
-  // Earlier years take the next colours in order, counted from the first year of the chart of people ill.
+  // Earlier years take the next colours in order, counted from the first year with wastewater data.
   return EARLIER_COLOURS[(year - palette.first) % EARLIER_COLOURS.length];
 }
 
@@ -567,60 +566,6 @@ function drawChart(results, prediction, settings, hidden, palette) {
 }
 
 
-// Define a function that draws the chart of people ill as SVG text: one line per calendar year, linear scale.
-function drawIllnessChart(rows, hidden, palette) {
-  // Set the size of the drawing and its margins.
-  const width = 800, height = 300, left = 62, right = 16, top = 14, bottom = 40;
-  // Start an empty dict from calendar year to its points.
-  const lines = {};
-  // Go through the weeks.
-  for (const row of rows) {
-    // Find the calendar year of the week's end day.
-    const year = Number(row[1].slice(0, 4));
-    // Start the year's list when needed.
-    if (!lines[year]) lines[year] = [];
-    // Keep the day of the year and the share per 100 people (the RKI gives it per 100,000).
-    lines[year].push({ day: dayOfYear(row[1]), level: row[2] / 1000 });
-  }
-  // List the years, oldest first.
-  const years = Object.keys(lines).map(Number).sort((a, b) => a - b);
-  // Start the largest visible share at 1, so the axis never collapses.
-  let largest = 1;
-  // Go through the visible years and find their largest share.
-  for (const year of years) if (!hidden.has(String(year))) largest = Math.max(largest, ...lines[year].map((point) => point.level));
-  // Choose the step between grid lines: 2 up to 20 per 100, else 5.
-  const step = largest > 20 ? 5 : 2;
-  // Round the top of the axis up to the next step above the largest share.
-  const yMax = Math.ceil((largest * 1.05) / step) * step;
-  // Define the position of a day of the year on the x axis.
-  const x = (day) => left + ((day - 1) / 365) * (width - left - right);
-  // Define the position of a share on the linear y axis.
-  const y = (level) => top + (1 - level / yMax) * (height - top - bottom);
-  // Start the list of SVG parts.
-  const parts = [];
-  // Go through the grid lines.
-  for (let tick = 0; tick <= yMax; tick += step) {
-    // Draw a light grid line.
-    parts.push(`<line x1="${left}" x2="${width - right}" y1="${y(tick)}" y2="${y(tick)}" stroke="#e6e6e6"/>`);
-    // Write the tick label.
-    parts.push(`<text x="${left - 8}" y="${y(tick) + 4}" text-anchor="end" fill="${SECONDARY_TEXT}">${tick}</text>`);
-  }
-  // Add the months and the x axis.
-  parts.push(monthAxis(x, height, bottom, left, right));
-  // Name the y axis with its unit.
-  parts.push(`<text transform="translate(16 ${(top + height - bottom) / 2}) rotate(-90)" text-anchor="middle" fill="${SECONDARY_TEXT}">Ill per 100 people</text>`);
-  // Go through the years, oldest first, so the current year is drawn on top.
-  for (const year of years) {
-    // Skip hidden years.
-    if (hidden.has(String(year))) continue;
-    // Draw the year's line, thicker for the current year.
-    parts.push(polylines(lines[year], x, y, `stroke="${yearColour(year, palette)}" stroke-width="${year === palette.current ? 2.5 : 1.6}" stroke-linejoin="round"`));
-  }
-  // Return the years and the SVG element, which scales with the page.
-  return { years: years, svg: `<svg viewBox="0 0 ${width} ${height}" font-size="13" font-family="inherit" role="img" aria-label="Line chart of the weekly share of people with a new respiratory illness in Germany, one line per calendar year since ${years[0]}.">${parts.join("")}</svg>` };
-}
-
-
 // -----------------------------------------------------------------------------
 // 6. Writing the page
 // -----------------------------------------------------------------------------
@@ -661,33 +606,8 @@ function writeSwitches(boxId, years, palette, hasPrediction, hidden, onChange) {
   }
 }
 
-// Define a function that writes the box and the chart of people ill (RKI GrippeWeb), which do not depend on the detector.
-function renderIllness(data, virusNames, hidden, palette) {
-  // Use the illness of a single virus, or any respiratory illness for a combination.
-  const illness = virusNames.length === 1 ? data.viruses[virusNames[0]].illness : data.illness.combined;
-  // Take the weekly rows of that illness.
-  const rows = data.illness[illness];
-  // Take the newest week.
-  const newest = rows[rows.length - 1];
-  // Turn new illnesses per 100,000 people into per 100 people.
-  const per100 = newest[2] / 1000;
-  // Fill the box and the note of the chart.
-  fillFields({
-    ill_label: illness === "ILI" ? "Flu-like illness now" : "Respiratory illness now",
-    ill_value: `${per100 < 10 ? per100.toFixed(1) : Math.round(per100)} of 100`,
-    ill_note: `people fell ill in ${readableWeek(newest[0])}, any virus (RKI GrippeWeb)`,
-    ill_measure: illness === "ILI" ? "new flu-like illness (fever with cough or sore throat)" : "new respiratory illness (fever, cough or sore throat)",
-  });
-  // Define how the chart is drawn.
-  const draw = () => { document.getElementById("illness-chart").innerHTML = drawIllnessChart(rows, hidden, palette).svg; };
-  // Write the switches, which redraw the chart when changed.
-  writeSwitches("illness-switches", drawIllnessChart(rows, hidden, palette).years, palette, false, hidden, draw);
-  // Draw the chart.
-  draw();
-}
-
 // Define a function that computes everything for the chosen settings and writes the page.
-function render(data, settings, seriesList, hidden, hiddenIllness) {
+function render(data, settings, seriesList, hidden) {
   // List the ticked viruses.
   const virusNames = settings.virus.split(",");
   // Join their short names, such as "Flu + RSV".
@@ -696,12 +616,16 @@ function render(data, settings, seriesList, hidden, hiddenIllness) {
   const weeks = combineViruses(virusNames.map((name) => prepareWeeks(data.viruses[name].weeks)));
   // Use RKI's official wave starts only for a single virus that has them.
   const officialStarts = virusNames.length === 1 ? data.viruses[virusNames[0]].official_wave_start : {};
-  // Keep the colours of the years the same in both charts.
-  const palette = { first: data.fixed.illness_first_year, current: Number(weeks[weeks.length - 1].weekEnd.slice(0, 4)) };
+  // Find the first year with wastewater data of any virus, so a year keeps its colour whichever viruses are ticked.
+  const firstYear = Math.min(...Object.values(data.viruses).map((virus) => Number(virus.weeks[0][1].slice(0, 4))));
+  // Keep the colours of the years fixed: the newest year blue, earlier years in palette order from the first year.
+  const palette = { first: firstYear, current: Number(weeks[weeks.length - 1].weekEnd.slice(0, 4)) };
   // Name the ticked viruses in the settings bar.
   document.getElementById("virus-summary").textContent = shortName;
-  // Write the box and the chart of people ill.
-  renderIllness(data, virusNames, hiddenIllness, palette);
+  // Add up the estimated reported cases per 100,000 people of the ticked viruses (computed by build_site.py, as in iteration 2).
+  const casesPer100k = virusNames.reduce((total, name) => total + data.viruses[name].cases_per_100k, 0);
+  // Fill the box of the reported cases.
+  fillFields({ cases_label: `${shortName} cases now`, cases_value: `${casesPer100k < 10 ? casesPer100k.toFixed(1) : Math.round(casesPer100k)} <span class="figure-unit">per 100,000</span>`, case_fit_first_week: readableWeek(data.fixed.case_fit_first_week) });
   // Run every season with enough summer data.
   const results = runAllSeasons(weeks, settings, seriesList, data.fixed);
   // Find the alarm box.
@@ -815,10 +739,8 @@ function start() {
   document.addEventListener("click", (event) => { if (!picker.contains(event.target)) picker.open = false; });
   // Simulate the outbreak-free series once.
   const seriesList = makeCalibrationSeries(data.fixed);
-  // Start with every line of the wastewater chart visible.
+  // Start with every line of the chart visible.
   const hidden = new Set();
-  // Start with every line of the chart of people ill visible.
-  const hiddenIllness = new Set();
   // Define what happens when a setting changes.
   const update = () => {
     // Read the settings.
@@ -832,7 +754,7 @@ function start() {
     // Show all lines again, because the years can change with the virus.
     hidden.clear();
     // Compute and write the page.
-    render(data, settings, seriesList, hidden, hiddenIllness);
+    render(data, settings, seriesList, hidden);
   };
   // Update when a setting changes.
   form.addEventListener("change", (event) => {

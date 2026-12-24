@@ -217,6 +217,11 @@ h1 {
   line-height: 1.1;
 }
 
+.figure-unit {
+  font-size: 15px;
+  font-weight: 600;
+}
+
 .figure-note {
   color: #666666;
   font-size: 12px;
