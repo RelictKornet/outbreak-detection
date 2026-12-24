@@ -39,8 +39,9 @@ counts rise all autumn, and it gave false alarms in the following summers. Curre
 `iteration_2_wastewater/figures/flu_season_alarms.pdf`. A straight line on the log scale links the
 wastewater value to the reported cases per 100,000 people of the same week (R² 0.83 flu, 0.86 RSV,
 0.88 SARS-CoV-2, weeks since 2023-W40); it estimates this week's reported cases before the case
-numbers are complete (`iteration_2_wastewater/results/cases_from_wastewater.csv`). Unreported cases
-are not included.
+numbers are complete (`iteration_2_wastewater/results/cases_from_wastewater.csv`), and, put on the
+wastewater prediction, the reported cases until 31 December (`results/cases_prediction.csv`).
+Unreported cases are not included.
 
 ## Repository layout
 
@@ -95,8 +96,8 @@ python3 website/build_site.py                       # then open website/public/i
 ## Website
 
 https://outbreak-detector.live shows four key figures (reported cases now, estimated from wastewater;
-website update; wave alarm; virus level now) and a January-to-December wastewater chart with one line
-per year and a prediction to 31 December. A settings bar at the
+website update; wave alarm; virus level now) and two January-to-December charts as tabs, virus in
+wastewater and reported cases, with one line per year and a prediction to 31 December each. A settings bar at the
 top lets visitors tick the viruses (flu, RSV, SARS-CoV-2, alone or combined), the false-alarm budget, the size of rise the detector is tuned for, the summer baseline
 weeks and the weeks of the trend; the page opens with the settings evaluated in iteration 2.
 

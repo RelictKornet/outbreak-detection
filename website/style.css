@@ -310,6 +310,33 @@ summary::-webkit-details-marker {
 }
 
 /* 5. Chart and switches. */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #d0d0d0;
+}
+
+.tab {
+  margin-bottom: -1px;
+  padding: 7px 14px;
+  border: 1px solid transparent;
+  border-radius: 6px 6px 0 0;
+  background: none;
+  color: #666666;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+  border-color: #d0d0d0;
+  border-bottom-color: #ffffff;
+  background: #ffffff;
+  color: #191919;
+}
+
 .switches {
   display: flex;
   flex-wrap: wrap;

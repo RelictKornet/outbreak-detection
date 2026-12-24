@@ -72,9 +72,12 @@ Decisions that are valid now, each with its date. When a decision changes, its e
   weeks from 2023-W40 (after COVID-19 testing rules ended; R² 0.83 flu, 0.86 RSV, 0.88 SARS-CoV-2),
   gives the reported cases of the newest week. Unreported cases are ignored, so the figure is the
   expected number of notified cases, not of infections. Shown per 100,000 people, the RKI's unit.
-- **2026-12-24: Chart and prediction:** the chart runs January to December, one line per calendar year.
-  The prediction runs to 31 December: the equal-weight average on the log scale of the continued trend
-  of the last 4 weeks and of the change earlier years showed over the same calendar weeks.
+- **2026-12-24: Charts and predictions:** two tabs, virus in wastewater and reported cases, both January
+  to December with one line per calendar year and the same switches. The wastewater prediction to
+  31 December is the equal-weight average on the log scale of the continued trend of the last 4 weeks
+  and of the change earlier years showed over the same calendar weeks. The case prediction translates
+  the wastewater prediction of each virus into reported cases with its fitted line; it does not use
+  the history of the cases.
 - **2026-12-24: Style and script are written into index.html**, because GitHub Pages lets browsers keep
   files for 10 minutes, and a page and a script from different builds showed nothing.
 - **2026-12-24: The website rebuilds on every push** that changes the settings, the website files or

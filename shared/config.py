@@ -164,7 +164,7 @@ WEBSITE_TITLE = "Outbreak detector Germany"
 # Each entry: [file in website/sections/ without .html, heading on the page, "shown" = always visible, "dropdown" = folded until clicked].
 # Delete an entry to remove its section; move an entry to change the order.
 WEBSITE_SECTIONS = [
-    ["chart", "Virus in wastewater, January to December", "shown"],
+    ["chart", "January to December", "shown"],
     ["track_record", "Track record", "shown"],
     ["sources", "Data sources (official, free to download)", "dropdown"],
     ["method", "How the alarm and the prediction work", "dropdown"],

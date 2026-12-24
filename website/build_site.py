@@ -42,9 +42,9 @@ sys.path.append(str(Path(__file__).resolve().parent.parent))
 # Import the settings file with every fixed number.
 from shared import config
 # Import the estimate of reported cases from wastewater, shared with iteration 2.
-from shared.case_estimate import estimate_cases_per_100k, fit_cases_from_wastewater, join_wastewater_and_cases
-# Import the function that loads the wastewater curve.
-from shared.rki_data import load_wastewater_weekly
+from shared.case_estimate import estimate_cases_per_100k, fit_cases_from_wastewater, join_wastewater_and_cases, predict_cases_rest_of_year
+# Import the functions that load the wastewater curve and the reported cases.
+from shared.rki_data import load_cases_weekly, load_wastewater_weekly
 
 # List the files copied unchanged into the website folder (style.css and monitor.js are written into the page itself).
 FILES_TO_COPY = ["tum-logo.svg"]
@@ -71,6 +71,25 @@ def weekly_rows(virus):
     return rows
 
 
+# Define a function that turns the reported cases per 100,000 people of one virus into plain lists.
+def case_rows(virus, first_label):
+    """Take a wastewater virus type and the first week label; return a list of [week label, Sunday of the week, reported cases per 100,000 people], oldest week first."""
+    # Load the reported cases per 100,000 people of this virus.
+    table = load_cases_weekly(config.CASE_FILE_OF_VIRUS[virus], "Inzidenz")
+    # Keep the weeks from the first week on.
+    table = table[table["week_label"] >= first_label]
+    # Start an empty list for the rows.
+    rows = []
+    # Go through the weeks.
+    for index in range(len(table)):
+        # Take one week.
+        row = table.iloc[index]
+        # Keep its label, its Sunday and its value.
+        rows.append([row["week_label"], str(row["week_end"]), float(row["value"])])
+    # Return the rows.
+    return rows
+
+
 # Define a function that collects the data and settings the browser needs.
 def website_data():
     """Return a dict with the defaults, the fixed values of the method, and the weekly data and estimated reported cases of every virus."""
@@ -88,8 +107,22 @@ def website_data():
         weeks = weekly_rows(virus)
         # Estimate the reported cases per 100,000 people of the newest wastewater week.
         cases_per_100k = round(float(estimate_cases_per_100k(fit, weeks[-1][3])), 4)
-        # Store the short name, the weekly data and the estimate.
-        viruses[virus] = {"short_name": short_name, "weeks": weeks, "cases_per_100k": cases_per_100k, "official_wave_start": {}}
+        # Start an empty dict for the predicted reported cases, one list for each choice of trend weeks.
+        cases_prediction = {}
+        # Go through the choices of trend weeks in the settings bar.
+        for weeks_used in config.WEBSITE_TREND_WEEKS_USED_CHOICES:
+            # Predict the reported cases until 31 December from the wastewater prediction, as in iteration 2.
+            predicted = predict_cases_rest_of_year(load_wastewater_weekly(virus), fit, weeks_used)
+            # Start an empty list for the rows of this choice.
+            cases_prediction[str(weeks_used)] = []
+            # Go through the predicted weeks.
+            for label, sunday, value in predicted:
+                # Keep the week as plain values, rounded to 4 decimals.
+                cases_prediction[str(weeks_used)].append([label, str(sunday), round(float(value), 4)])
+        # Store the reported cases from the first calendar year of this virus's wastewater data on.
+        cases = case_rows(virus, weeks[0][1][:4] + "-W01")
+        # Store the short name, the weekly data, the estimate, the reported cases and their prediction.
+        viruses[virus] = {"short_name": short_name, "weeks": weeks, "cases_per_100k": cases_per_100k, "cases": cases, "cases_prediction": cases_prediction, "official_wave_start": {}}
     # Store RKI's official flu wave starts, which exist for influenza only.
     for season_year, week_label in config.RKI_FLU_WAVE_START.items():
         # Store one season.

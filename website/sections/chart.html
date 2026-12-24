@@ -1,4 +1,9 @@
-<!-- Section "chart": switches and the chart, both written by monitor.js. -->
+<!-- Section "chart": two tabs (virus in wastewater, reported cases) that share the switches; monitor.js draws the chosen chart. -->
+<div class="tabs" role="tablist">
+  <button type="button" class="tab" role="tab" data-tab="wastewater" aria-selected="true">Virus in wastewater</button>
+  <button type="button" class="tab" role="tab" data-tab="cases" aria-selected="false">Reported cases</button>
+</div>
 <div class="switches" id="switches"></div>
 <div class="chart" id="chart"></div>
-<p class="note">Each line is one calendar year; each week is shown as a multiple of the summer level before its season. The dashed line is the prediction until 31 December (see “How the alarm and the prediction work”). Use the switches to show or hide each line.</p>
+<p class="note" data-tab-note="wastewater">Each line is one calendar year; each week is shown as a multiple of the summer level before its season. The dashed line is the prediction until 31 December from the trend and from earlier years. Use the switches to show or hide each line; they apply to both tabs.</p>
+<p class="note" data-tab-note="cases" hidden>Each line is one calendar year of cases notified to the RKI per 100,000 people (each week drawn at its Wednesday, like the wastewater). The newest weeks can still rise through late reports. The dashed line is the prediction until 31 December, translated from the wastewater prediction; cases that are never reported are not included.</p>

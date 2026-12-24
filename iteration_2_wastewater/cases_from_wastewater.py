@@ -5,8 +5,9 @@
 #   For influenza, RSV and SARS-CoV-2 it fits a straight line between the
 #   wastewater value and the reported cases per 100,000 people (both on a log10
 #   scale) and uses it to estimate the reported cases of the newest wastewater
-#   week, before the case numbers of that week are complete. Cases that are never
-#   reported are not included. The website shows the same estimate.
+#   week, before the case numbers of that week are complete, and of every week
+#   until 31 December from the wastewater prediction. Cases that are never
+#   reported are not included. The website shows the same estimates.
 #
 # Agenda:
 #   1. Settings and shared code
@@ -35,7 +36,7 @@ sys.path.append(str(Path(__file__).resolve().parent.parent))
 # Import the settings file with every fixed number.
 from shared import config
 # Import the estimate shared with the website.
-from shared.case_estimate import estimate_cases_per_100k, fit_cases_from_wastewater, join_wastewater_and_cases
+from shared.case_estimate import estimate_cases_per_100k, fit_cases_from_wastewater, join_wastewater_and_cases, predict_cases_rest_of_year
 # Import the function that loads the wastewater curve.
 from shared.rki_data import load_wastewater_weekly
 
@@ -55,6 +56,8 @@ if __name__ == "__main__":
     rows = []
     # Start an empty list for the weekly tables.
     weekly_tables = []
+    # Start an empty list for the predicted weeks.
+    prediction_rows = []
     # Go through the viruses one by one.
     for virus in config.CASE_FILE_OF_VIRUS:
         # Join wastewater and reported cases of this virus.
@@ -67,8 +70,14 @@ if __name__ == "__main__":
         joined.insert(0, "virus", virus)
         # Keep the weekly table for saving.
         weekly_tables.append(joined)
+        # Load the wastewater curve of this virus.
+        wastewater = load_wastewater_weekly(virus)
         # Take the newest wastewater week, which may be newer than the newest complete case week.
-        newest = load_wastewater_weekly(virus).iloc[-1]
+        newest = wastewater.iloc[-1]
+        # Go through the predicted weeks until 31 December, with the default weeks of the trend.
+        for week_label, week_end, cases_per_100k in predict_cases_rest_of_year(wastewater, fit, config.WEBSITE_TREND_WEEKS_USED):
+            # Keep one row per virus and week.
+            prediction_rows.append({"virus": virus, "week_label": week_label, "week_end": week_end, "predicted_per_100k": cases_per_100k})
         # Store the fit and the estimate of the newest week.
         rows.append({"virus": virus, "first_week": config.CASE_FIT_FIRST_WEEK, "n_weeks": fit["n_weeks"], "intercept": fit["intercept"], "slope": fit["slope"], "r_squared": fit["r_squared"], "newest_week": newest["week_label"], "estimated_per_100k": estimate_cases_per_100k(fit, newest["value"])})
 
@@ -79,6 +88,8 @@ if __name__ == "__main__":
     results.to_csv("iteration_2_wastewater/results/cases_from_wastewater.csv", index=False)
     # Save the weekly values behind the fits, rounded to 6 decimals.
     pd.concat(weekly_tables).round(6).to_csv("iteration_2_wastewater/results/cases_from_wastewater_weekly.csv", index=False)
+    # Save the predicted reported cases until 31 December, rounded to 4 decimals.
+    pd.DataFrame(prediction_rows).round(4).to_csv("iteration_2_wastewater/results/cases_prediction.csv", index=False)
 
     # 2.4 Print the results.
     # Print the title.

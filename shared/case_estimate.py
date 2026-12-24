@@ -4,7 +4,8 @@
 # What this file does:
 #   Fits a straight line between log10 of the wastewater value and log10 of the
 #   reported cases per 100,000 people, week by week, and uses it to estimate the
-#   reported cases of the newest wastewater week. Cases that are never reported
+#   reported cases of the newest wastewater week and, from the wastewater
+#   prediction, of every week until 31 December. Cases that are never reported
 #   (people who are ill but not tested) are not part of the estimate.
 #
 # Agenda:
@@ -12,11 +13,13 @@
 #   2. Joining wastewater and reported cases
 #   3. Fitting the line
 #   4. Estimating the cases of one week
+#   5. Predicting reported cases until 31 December
 #
 # How to use:
 #   joined = join_wastewater_and_cases("Influenza A+B")
 #   fit = fit_cases_from_wastewater(joined)
 #   cases_per_100k = estimate_cases_per_100k(fit, joined["wastewater"].iloc[-1])
+#   prediction = predict_cases_rest_of_year(load_wastewater_weekly(virus), fit, 4)
 # =============================================================================
 
 
@@ -29,8 +32,10 @@ import numpy as np
 
 # Import the settings file with the case files and the first week of the fit.
 from shared import config
-# Import the functions that load the RKI files.
-from shared.rki_data import load_cases_weekly, load_wastewater_weekly
+# Import the functions that load the RKI files and turn a week label into its Sunday.
+from shared.rki_data import load_cases_weekly, load_wastewater_weekly, week_label_to_sunday
+# Import the wastewater prediction until 31 December.
+from shared.season_monitor import predict_rest_of_year
 
 
 # -----------------------------------------------------------------------------
@@ -84,3 +89,22 @@ def estimate_cases_per_100k(fit, wastewater_value):
     """Take the fit and a wastewater value; return the estimated reported cases per 100,000 people."""
     # Put the value on the fitted line and go back from log10.
     return 10 ** (fit["intercept"] + fit["slope"] * np.log10(wastewater_value))
+
+
+# -----------------------------------------------------------------------------
+# 5. Predicting reported cases until 31 December
+# -----------------------------------------------------------------------------
+
+# Define a function that turns the wastewater prediction of one virus into predicted reported cases.
+def predict_cases_rest_of_year(wastewater_table, fit, weeks_used):
+    """Take the weekly wastewater table of one virus, its fit and the weeks of the trend; return a list of [week label, Sunday of the week, reported cases per 100,000 people] from the newest week until 31 December."""
+    # Take the newest wastewater week.
+    newest = wastewater_table.iloc[-1]
+    # Start the list with the estimate of the newest week, where the prediction begins.
+    predictions = [[newest["week_label"], week_label_to_sunday(newest["week_label"]), estimate_cases_per_100k(fit, newest["value"])]]
+    # Go through the predicted wastewater weeks; the history of the cases is not used.
+    for week_label, week_end, wastewater_value in predict_rest_of_year(wastewater_table, weeks_used):
+        # Turn the predicted wastewater value into reported cases with the fitted line.
+        predictions.append([week_label, week_label_to_sunday(week_label), estimate_cases_per_100k(fit, wastewater_value)])
+    # Return the predictions.
+    return predictions
