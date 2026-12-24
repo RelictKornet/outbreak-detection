@@ -209,10 +209,10 @@ def write_website():
     Path(config.WEBSITE_FOLDER).mkdir(parents=True, exist_ok=True)
     # Write the data as compact JSON; "<\/" keeps the text "</" from ending the script block early.
     data_json = json.dumps(website_data(), separators=(",", ":")).replace("</", "<\\/")
-    # Write the day of this update, in UTC like the workflow.
-    updated = datetime.now(timezone.utc).strftime("%-d %b %Y")
+    # Take the moment of this update, in UTC like the workflow.
+    now = datetime.now(timezone.utc)
     # Collect the texts that go into the page.
-    values = {"UPDATED": updated, "DATA_JSON": data_json, "TITLE": config.WEBSITE_TITLE, "SETTINGS": settings_bar(), "SECTIONS": build_sections(), "STUDENT": config.WEBSITE_STUDENT, "SUPERVISOR": config.WEBSITE_SUPERVISOR, "SUPERVISOR_URL": config.WEBSITE_SUPERVISOR_URL, "PROFESSOR": config.WEBSITE_PROFESSOR}
+    values = {"UPDATED_DAY": now.strftime("%-d %b"), "UPDATED_YEAR": now.strftime("%Y"), "DATA_JSON": data_json, "TITLE": config.WEBSITE_TITLE, "SETTINGS": settings_bar(), "SECTIONS": build_sections(), "STUDENT": config.WEBSITE_STUDENT, "SUPERVISOR": config.WEBSITE_SUPERVISOR, "PROFESSOR": config.WEBSITE_PROFESSOR}
     # Read the page template and fill in every value.
     page = fill_placeholders(Path("website/template.html").read_text(encoding="utf-8"), values)
     # Write the finished page.

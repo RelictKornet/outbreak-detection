@@ -5,7 +5,7 @@
   bar, sections, data, names) and writes the result to website/public/index.html.
   monitor.js then computes the alarm for the chosen settings and fills every element
   with an id or a data-field attribute.
-  Parts: 1. header with live mark  2. settings bar  3. status line and key figures  4. sections  5. footer with credits and imprint
+  Parts: 1. header with live mark  2. settings bar  3. key figures  4. sections  5. footer with imprint
 -->
 <html lang="en">
 <head>
@@ -30,26 +30,23 @@
     <!-- 2. Settings bar: one line, defaults from shared/config.py. -->
 {{SETTINGS}}
 
-    <!-- 3. Status line and key figures, written by monitor.js. -->
-    <p class="status status-quiet" id="status">Computing the alarm…</p>
-    <noscript><p class="status status-quiet">This page computes the alarm in your browser and needs JavaScript.</p></noscript>
-    <p class="custom-note" id="custom-note" hidden>Custom settings: this is not the evaluated method. Use “reset” to return to it.</p>
+    <!-- 3. Four key figures in one line, filled by monitor.js (the update day by build_site.py). -->
+    <noscript><p class="custom-note">This page computes the alarm in your browser and needs JavaScript.</p></noscript>
     <div class="figures">
-      <div class="figure"><p class="figure-label"><span data-field="virus"></span> virus in wastewater now</p><p class="figure-value" data-field="level_now"></p><p class="figure-note">times the normal summer level</p></div>
-      <div class="figure"><p class="figure-label">Change since last week</p><p class="figure-value" data-field="change_week"></p><p class="figure-note" data-field="change_week_note"></p></div>
-      <div class="figure"><p class="figure-label">Compared with last wave</p><p class="figure-value" data-field="share_of_peak"></p><p class="figure-note" data-field="share_of_peak_note"></p></div>
-      <div class="figure"><p class="figure-label">Prediction for <span data-field="prediction_day"></span></p><p class="figure-value" data-field="prediction_level"></p><p class="figure-note">times the normal summer level</p></div>
+      <div class="figure"><p class="figure-label">Disease</p><p class="figure-value" data-field="virus"></p><p class="figure-note" data-field="virus_note"></p></div>
+      <div class="figure"><p class="figure-label">Website updated</p><p class="figure-value">{{UPDATED_DAY}}</p><p class="figure-note">{{UPDATED_YEAR}} · <span data-field="dates_note"></span></p></div>
+      <div class="figure" id="alarm-figure"><p class="figure-label">Wave alarm</p><p class="figure-value" data-field="alarm_value"></p><p class="figure-note" data-field="alarm_note"></p></div>
+      <div class="figure"><p class="figure-label">Virus level now</p><p class="figure-value" data-field="level_now"></p><p class="figure-note" data-field="level_note"></p></div>
     </div>
-    <p class="dates">Data published by RKI <span data-field="data_published"></span> · next data expected <span data-field="next_release"></span> · website updated {{UPDATED}}</p>
+    <p class="custom-note" id="custom-note" hidden>Custom settings: this is not the evaluated method. Use “reset” to return to it.</p>
 
     <!-- 4. Sections, each shown or as a dropdown, as set in shared/config.py. -->
 {{SECTIONS}}
 
-    <!-- 5. Footer: credits, data, imprint. -->
+    <!-- 5. Footer: the imprint, shown in full. -->
     <footer>
-      <p>Developed by {{STUDENT}} (student) at the Business Analytics Professorship ({{PROFESSOR}}), TUM School of Management, TUM Campus Heilbronn. Supervisor: <a href="{{SUPERVISOR_URL}}">{{SUPERVISOR}}</a>.</p>
-      <p>Data: Robert Koch-Institut and Umweltbundesamt, wastewater surveillance AMELAG (<a href="https://github.com/robert-koch-institut/Abwassersurveillance_AMELAG">open data</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Code: <a href="https://github.com/RelictKornet/outbreak-detection">GitHub</a>. A research project, not an official warning and not medical advice.</p>
-      <h2 class="imprint-title">Imprint (Impressum)</h2>
+      <h2 class="imprint-title">Imprint</h2>
+      <p>Developed by {{STUDENT}} (student) at the Business Analytics Professorship ({{PROFESSOR}}), TUM School of Management, TUM Campus Heilbronn. Supervisor: {{SUPERVISOR}}.</p>
       <div class="imprint-columns">
         <div>
           <h3>Business Analytics Professorship (CDT)</h3>
@@ -61,11 +58,10 @@
         <div>
           <h3>TUM Campus Heilbronn gGmbH</h3>
           <p>Bildungscampus 2, 74076 Heilbronn, Germany<br>
-          Managing Director (Vertretungsberechtigte Geschäftsführerin): Diana Clement<br>
-          Responsible under § 18 Abs. 2 MStV: Diana Clement<br>
-          HRB 765706 (Amtsgericht Stuttgart) · USt.-IdNr.: DE319371320<br>
-          +49 (0) 7131 264180 · info.hn@chn.tum.de<br>
-          <a href="https://chn.tum.de/de/legal-and-privacy/kontakt">Kontakt – TUM Campus Heilbronn</a> · <a href="https://chn.tum.de/de/legal-and-privacy/impressum">Impressum</a></p>
+          Managing Director: Diana Clement<br>
+          Responsible for the content: Diana Clement<br>
+          Commercial register: HRB 765706, Stuttgart · VAT ID: DE319371320<br>
+          +49 (0) 7131 264180 · info.hn@chn.tum.de</p>
         </div>
       </div>
     </footer>

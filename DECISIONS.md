@@ -60,10 +60,11 @@ Decisions that are valid now, each with its date. When a decision changes, its e
   (flu, RSV, SARS-CoV-2), ARL0, the tuned rise, the summer baseline weeks and the trend weeks; defaults
   are the values of iteration 2. This needs one JavaScript file (`website/monitor.js`), which mirrors
   `shared/season_monitor.py`; a test checks both give the same alarms and predictions.
-- **2026-12-24: Page layout:** LIVE mark and title, settings bar, status line, four key figures (level
-  now, change since last week, share of last wave's peak, prediction for the end of the year), chart,
-  track record, official sources; only the explanation sits in a dropdown; the imprint is shown in the
-  footer. No "people infected" figure, because wastewater gives no validated count of infections.
+- **2026-12-24: Page layout:** LIVE mark and title, settings bar, four key figures in one line
+  (disease, website updated, wave alarm, virus level now; no separate status line), chart, track
+  record; data sources and the explanation sit in dropdowns. The imprint, in English and without
+  links, is shown in the footer and includes the credits. No "people infected" figure, because
+  wastewater gives no validated count of infections.
 - **2026-12-24: Chart and prediction:** the chart runs January to December, one line per calendar year.
   The prediction runs to 31 December: the equal-weight average on the log scale of the continued trend
   of the last 4 weeks and of the change earlier years showed over the same calendar weeks.

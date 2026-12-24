@@ -3,8 +3,8 @@
 // -----------------------------------------------------------------------------
 // What this file does:
 //   Runs the method of iteration 2 on the weekly wastewater data inside the page,
-//   with the settings the visitor picks in the settings bar, and writes the status
-//   line, the key figures, the chart (January to December, with the prediction to
+//   with the settings the visitor picks in the settings bar, and writes the key
+//   figures, the chart (January to December, with the prediction to
 //   31 December) and the track record. Every step of the method mirrors a function
 //   in shared/season_monitor.py, shared/detectors.py or shared/calibration.py
 //   (named in the comments); tests/test_website_monitor.py checks that both give
@@ -467,7 +467,7 @@ function drawChart(results, prediction, settings, hidden) {
   // Start the list of SVG parts.
   const parts = [];
   // Go through round multiples of the summer level.
-  for (const tick of [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]) {
+  for (const tick of [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]) {
     // Skip ticks outside the axis.
     if (Math.log10(tick) < yMin || Math.log10(tick) > yMax) continue;
     // Draw a light grid line.
@@ -579,49 +579,33 @@ function render(data, settings, seriesList, hidden) {
   const weeks = prepareWeeks(virus.weeks);
   // Run every season with enough summer data.
   const results = runAllSeasons(weeks, settings, seriesList, data.fixed);
-  // Find the status line.
-  const status = document.getElementById("status");
+  // Find the alarm box.
+  const alarmFigure = document.getElementById("alarm-figure");
   // Show a message when the current season cannot be evaluated with these settings.
   if (results.length === 0 || seasonOfWeek(weeks[weeks.length - 1].label, data.fixed) !== results[results.length - 1].seasonYear) {
-    // Use the quiet style.
-    status.className = "status status-quiet";
-    // Explain why there is no result.
-    status.innerHTML = "No result: the chosen summer weeks contain too little data for the current season.";
+    // Remove the alarm colours.
+    alarmFigure.className = "figure";
+    // Explain in the boxes why there is no result.
+    fillFields({ virus: virus.short_name, virus_note: `${settings.virus} in wastewater`, alarm_value: "–", alarm_note: "the chosen summer weeks contain too little data", level_now: "–", level_note: "" });
     // Stop here.
     return;
   }
   // Take the current season.
   const current = results[results.length - 1];
-  // Take the newest and the previous week.
-  const newest = weeks[weeks.length - 1], previous = weeks[weeks.length - 2];
+  // Take the newest week.
+  const newest = weeks[weeks.length - 1];
   // Read the newest level.
   const newestLevel = current.levels[current.levels.length - 1];
   // Predict the rest of the year and express it as multiples of the current summer level.
   const prediction = predictRestOfYear(weeks, settings.trend_weeks_used).map((row) => ({ day: dayOfYear(row.weekEnd), weekEnd: row.weekEnd, level: 10 ** (Math.log10(row.value) - current.baseline.baselineMean) }));
   // Start the prediction at the newest week, so the dashed line joins the curve.
   prediction.unshift({ day: dayOfYear(newest.weekEnd), weekEnd: newest.weekEnd, level: newestLevel });
-  // Write the start of the status line with or without alarm.
-  if (current.alarmIndex !== null) {
-    // Use the alarm style.
-    status.className = "status status-alarm";
-    // Write the alarm with a warning triangle.
-    status.innerHTML = `<span class="status-icon" aria-hidden="true">&#9650;</span> ${virus.short_name} wave alarm since ${readableWeek(current.season[current.alarmIndex].label)}`;
-  } else {
-    // Use the quiet style.
-    status.className = "status status-quiet";
-    // Write the quiet season with a circle.
-    status.innerHTML = `<span class="status-icon" aria-hidden="true">&#9679;</span> No ${virus.short_name} wave alarm in season ${seasonName(current.seasonYear)}`;
-  }
-  // Add the level and the update day.
-  status.innerHTML += ` · wastewater ${readableLevel(newestLevel)} its summer level · data of ${readableDate(newest.published)}`;
+  // Check whether the current season has an alarm.
+  const hasAlarm = current.alarmIndex !== null;
+  // Colour the alarm box red with an alarm and green without, always together with an icon.
+  alarmFigure.className = hasAlarm ? "figure figure-alarm" : "figure figure-quiet";
   // Show a note when the settings differ from the evaluated method.
   document.getElementById("custom-note").hidden = Object.keys(data.defaults).every((name) => String(settings[name]) === String(data.defaults[name]));
-  // Compute the change since last week in percent.
-  const changePercent = (newest.value / previous.value - 1) * 100;
-  // Take the season before the current one, if there is one.
-  const lastSeason = results.length > 1 ? results[results.length - 2] : null;
-  // Find the peak of the last season.
-  const lastPeakIndex = lastSeason ? lastSeason.levels.indexOf(Math.max(...lastSeason.levels)) : null;
   // Describe the threshold and the false-alarm gap it reaches on simulated noise.
   const arl0Text = current.arl0 > data.fixed.calibration_series_weeks ? `more than ${data.fixed.calibration_series_weeks}` : current.arl0.toFixed(0);
   // Start the rows of the track record.
@@ -637,20 +621,15 @@ function render(data, settings, seriesList, hidden) {
     // Add the row.
     rows.push(`<tr><td>${seasonName(result.seasonYear)}</td><td>${alarmText}</td><td>${officialText}</td></tr>`);
   }
-  // Take the last predicted week, if any week of this year is left.
-  const lastPrediction = prediction.length > 1 ? prediction[prediction.length - 1] : null;
   // Fill every text field of the page.
   fillFields({
     virus: virus.short_name,
+    virus_note: `${settings.virus} in wastewater`,
+    dates_note: `RKI data of ${readableDate(newest.published, false)}, next ${readableDate(addDays(newest.published, data.fixed.days_between_releases), false)}`,
+    alarm_value: hasAlarm ? `<span class="figure-icon" aria-hidden="true">&#9650;</span> Week ${Number(current.season[current.alarmIndex].label.slice(6))}` : `<span class="figure-icon" aria-hidden="true">&#9679;</span> None`,
+    alarm_note: hasAlarm ? `alarm since ${readableWeek(current.season[current.alarmIndex].label)}` : `none in season ${seasonName(current.seasonYear)} so far`,
     level_now: readableLevel(newestLevel),
-    change_week: `${changePercent >= 0 ? "+" : "−"}${Math.abs(changePercent).toFixed(0)}%`,
-    change_week_note: `week to ${readableDate(newest.weekEnd, false)} vs. week to ${readableDate(previous.weekEnd, false)}`,
-    share_of_peak: lastSeason ? `${((newestLevel / lastSeason.levels[lastPeakIndex]) * 100).toFixed(0)}%` : "–",
-    share_of_peak_note: lastSeason ? `of the peak of the ${seasonName(lastSeason.seasonYear)} wave (${readableDate(lastSeason.season[lastPeakIndex].weekEnd, false)} ${lastSeason.season[lastPeakIndex].weekEnd.slice(0, 4)})` : "no earlier wave in the data",
-    prediction_day: lastPrediction ? readableDate(lastPrediction.weekEnd, false) : "31 Dec",
-    prediction_level: lastPrediction ? readableLevel(lastPrediction.level) : "–",
-    data_published: readableDate(newest.published),
-    next_release: readableDate(addDays(newest.published, data.fixed.days_between_releases)),
+    level_note: "times the normal summer level",
     detector: `threshold ${current.threshold.toFixed(2)}, first false alarm on simulated noise after ${arl0Text} weeks on average`,
     track_record_rows: rows.join(""),
     evidence_level: Math.sqrt(settings.outbreak_factor).toFixed(2),

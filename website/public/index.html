@@ -5,7 +5,7 @@
   bar, sections, data, names) and writes the result to website/public/index.html.
   monitor.js then computes the alarm for the chosen settings and fills every element
   with an id or a data-field attribute.
-  Parts: 1. header with live mark  2. settings bar  3. status line and key figures  4. sections  5. footer with credits and imprint
+  Parts: 1. header with live mark  2. settings bar  3. key figures  4. sections  5. footer with imprint
 -->
 <html lang="en">
 <head>
@@ -37,17 +37,15 @@
 <button type="reset" title="Back to the settings of the evaluated method">reset</button>
 </form>
 
-    <!-- 3. Status line and key figures, written by monitor.js. -->
-    <p class="status status-quiet" id="status">Computing the alarm…</p>
-    <noscript><p class="status status-quiet">This page computes the alarm in your browser and needs JavaScript.</p></noscript>
-    <p class="custom-note" id="custom-note" hidden>Custom settings: this is not the evaluated method. Use “reset” to return to it.</p>
+    <!-- 3. Four key figures in one line, filled by monitor.js (the update day by build_site.py). -->
+    <noscript><p class="custom-note">This page computes the alarm in your browser and needs JavaScript.</p></noscript>
     <div class="figures">
-      <div class="figure"><p class="figure-label"><span data-field="virus"></span> virus in wastewater now</p><p class="figure-value" data-field="level_now"></p><p class="figure-note">times the normal summer level</p></div>
-      <div class="figure"><p class="figure-label">Change since last week</p><p class="figure-value" data-field="change_week"></p><p class="figure-note" data-field="change_week_note"></p></div>
-      <div class="figure"><p class="figure-label">Compared with last wave</p><p class="figure-value" data-field="share_of_peak"></p><p class="figure-note" data-field="share_of_peak_note"></p></div>
-      <div class="figure"><p class="figure-label">Prediction for <span data-field="prediction_day"></span></p><p class="figure-value" data-field="prediction_level"></p><p class="figure-note">times the normal summer level</p></div>
+      <div class="figure"><p class="figure-label">Disease</p><p class="figure-value" data-field="virus"></p><p class="figure-note" data-field="virus_note"></p></div>
+      <div class="figure"><p class="figure-label">Website updated</p><p class="figure-value">24 Dec</p><p class="figure-note">2026 · <span data-field="dates_note"></span></p></div>
+      <div class="figure" id="alarm-figure"><p class="figure-label">Wave alarm</p><p class="figure-value" data-field="alarm_value"></p><p class="figure-note" data-field="alarm_note"></p></div>
+      <div class="figure"><p class="figure-label">Virus level now</p><p class="figure-value" data-field="level_now"></p><p class="figure-note" data-field="level_note"></p></div>
     </div>
-    <p class="dates">Data published by RKI <span data-field="data_published"></span> · next data expected <span data-field="next_release"></span> · website updated 24 Dec 2026</p>
+    <p class="custom-note" id="custom-note" hidden>Custom settings: this is not the evaluated method. Use “reset” to return to it.</p>
 
     <!-- 4. Sections, each shown or as a dropdown, as set in shared/config.py. -->
 <section class="section">
@@ -70,18 +68,19 @@
 </table>
 </div>
 </section>
-<section class="section">
-<h2>Data sources (official, free to download)</h2>
+<details class="section dropdown">
+<summary>Data sources (official, free to download)</summary>
 <div class="section-body">
 <!-- Section "sources": the official pages where the data can be read and downloaded. -->
 <ul class="sources">
   <li><a href="https://www.rki.de/abwassersurveillance">Robert Koch-Institut: Abwassersurveillance (AMELAG)</a>: weekly report, method and the link to the data download.</li>
-  <li><a href="https://github.com/robert-koch-institut/Abwassersurveillance_AMELAG">Robert Koch-Institut: AMELAG open data</a>: the data used here (file <code>amelag_aggregierte_kurve.tsv</code>); RKI's official download, linked from the page above.</li>
+  <li><a href="https://github.com/robert-koch-institut/Abwassersurveillance_AMELAG">Robert Koch-Institut: AMELAG open data</a>: the data used here (file <code>amelag_aggregierte_kurve.tsv</code>, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); RKI's official download, linked from the page above.</li>
   <li><a href="https://www.umweltbundesamt.de/amelag">Umweltbundesamt: AMELAG</a>: the wastewater monitoring programme, run together with the RKI.</li>
   <li><a href="https://influenza.rki.de/Wochenberichte.aspx">Robert Koch-Institut: influenza weekly reports</a>: the official start of each flu wave used in the track record.</li>
 </ul>
+<p>Code of this website: <a href="https://github.com/RelictKornet/outbreak-detection">GitHub</a>. A research project, not an official warning and not medical advice.</p>
 </div>
-</section>
+</details>
 <details class="section dropdown">
 <summary>How the alarm and the prediction work</summary>
 <div class="section-body">
@@ -93,11 +92,10 @@
 </div>
 </details>
 
-    <!-- 5. Footer: credits, data, imprint. -->
+    <!-- 5. Footer: the imprint, shown in full. -->
     <footer>
-      <p>Developed by Jonas Schmidt (student) at the Business Analytics Professorship (Prof. Jingui Xie), TUM School of Management, TUM Campus Heilbronn. Supervisor: <a href="https://www.mgt.tum.de/de/our-academic-staff/info/yingze-hou">Yingze Hou</a>.</p>
-      <p>Data: Robert Koch-Institut and Umweltbundesamt, wastewater surveillance AMELAG (<a href="https://github.com/robert-koch-institut/Abwassersurveillance_AMELAG">open data</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Code: <a href="https://github.com/RelictKornet/outbreak-detection">GitHub</a>. A research project, not an official warning and not medical advice.</p>
-      <h2 class="imprint-title">Imprint (Impressum)</h2>
+      <h2 class="imprint-title">Imprint</h2>
+      <p>Developed by Jonas Schmidt (student) at the Business Analytics Professorship (Prof. Jingui Xie), TUM School of Management, TUM Campus Heilbronn. Supervisor: Yingze Hou.</p>
       <div class="imprint-columns">
         <div>
           <h3>Business Analytics Professorship (CDT)</h3>
@@ -109,11 +107,10 @@
         <div>
           <h3>TUM Campus Heilbronn gGmbH</h3>
           <p>Bildungscampus 2, 74076 Heilbronn, Germany<br>
-          Managing Director (Vertretungsberechtigte Geschäftsführerin): Diana Clement<br>
-          Responsible under § 18 Abs. 2 MStV: Diana Clement<br>
-          HRB 765706 (Amtsgericht Stuttgart) · USt.-IdNr.: DE319371320<br>
-          +49 (0) 7131 264180 · info.hn@chn.tum.de<br>
-          <a href="https://chn.tum.de/de/legal-and-privacy/kontakt">Kontakt – TUM Campus Heilbronn</a> · <a href="https://chn.tum.de/de/legal-and-privacy/impressum">Impressum</a></p>
+          Managing Director: Diana Clement<br>
+          Responsible for the content: Diana Clement<br>
+          Commercial register: HRB 765706, Stuttgart · VAT ID: DE319371320<br>
+          +49 (0) 7131 264180 · info.hn@chn.tum.de</p>
         </div>
       </div>
     </footer>

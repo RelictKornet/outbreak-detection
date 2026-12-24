@@ -87,9 +87,8 @@ python3 website/build_site.py                       # then open website/public/i
 
 ## Website
 
-https://outbreak-detector.live shows the current alarm, four key figures (level now, change since last
-week, share of last wave's peak, prediction for the end of the year) and a January-to-December chart
-with one line per year. A settings bar at the top lets visitors change the virus (flu, RSV,
+https://outbreak-detector.live shows four key figures (disease, website update, wave alarm, virus
+level now) and a January-to-December chart with one line per year and a prediction to 31 December. A settings bar at the top lets visitors change the virus (flu, RSV,
 SARS-CoV-2), the false-alarm budget, the size of rise the detector is tuned for, the summer baseline
 weeks and the weeks of the trend; the page opens with the settings evaluated in iteration 2.
 

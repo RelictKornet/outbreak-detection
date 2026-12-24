@@ -1,7 +1,7 @@
 /*
   Style sheet of the flu wave monitor.
   build_site.py copies this file unchanged to website/public/style.css.
-  Parts: 1. page  2. header, live mark and settings bar  3. status line and key figures  4. sections  5. chart and switches  6. tables and lists  7. footer
+  Parts: 1. page  2. header, live mark and settings bar  3. key figures  4. sections  5. chart and switches  6. tables and lists  7. footer
 */
 
 /* 1. Page: white background, one narrow column, system font. */
@@ -120,36 +120,9 @@ h1 {
   cursor: pointer;
 }
 
-/* 3. Status line: one line, the colour supports the icon and the words. */
-.status {
-  margin: 20px 0 8px;
-  padding: 14px 16px;
-  border-left: 5px solid;
-  border-radius: 6px;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.status-alarm {
-  border-color: #dc3c3d;
-  background: #fdf1f1;
-}
-
-.status-alarm .status-icon {
-  color: #dc3c3d;
-}
-
-.status-quiet {
-  border-color: #0aac23;
-  background: #f1faf2;
-}
-
-.status-quiet .status-icon {
-  color: #0aac23;
-}
-
+/* 3. Key figures: four boxes in one line; the alarm box is coloured, always with an icon. */
 .custom-note {
-  margin: 0;
+  margin: 8px 0 0;
   color: #666666;
   font-size: 13px;
 }
@@ -158,7 +131,7 @@ h1 {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
-  margin-top: 16px;
+  margin-top: 20px;
 }
 
 .figure {
@@ -179,7 +152,7 @@ h1 {
 
 .figure-value {
   margin: 4px 0 2px !important;
-  font-size: 34px;
+  font-size: 30px;
   font-weight: 700;
   line-height: 1.1;
 }
@@ -189,10 +162,25 @@ h1 {
   font-size: 12px;
 }
 
-.dates {
-  margin: 10px 0 0;
-  color: #666666;
-  font-size: 13px;
+.figure-alarm {
+  background: #fdf1f1;
+}
+
+.figure-alarm .figure-icon {
+  color: #dc3c3d;
+}
+
+.figure-quiet {
+  background: #f1faf2;
+}
+
+.figure-quiet .figure-icon {
+  color: #0aac23;
+}
+
+.figure-icon {
+  font-size: 0.6em;
+  vertical-align: 0.25em;
 }
 
 @media (max-width: 720px) {
@@ -323,7 +311,7 @@ th {
   width: 38%;
 }
 
-/* 7. Footer: credits, data and imprint in small grey text. */
+/* 7. Footer: the imprint in small grey text. */
 footer {
   margin-top: 36px;
   color: #666666;
@@ -355,9 +343,5 @@ footer p {
 @media (max-width: 640px) {
   .imprint-columns {
     grid-template-columns: 1fr;
-  }
-
-  .status {
-    font-size: 15px;
   }
 }

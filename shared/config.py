@@ -156,16 +156,14 @@ WEBSITE_TITLE = "Outbreak detector Germany"
 WEBSITE_SECTIONS = [
     ["chart", "Virus in wastewater, January to December", "shown"],
     ["track_record", "Track record", "shown"],
-    ["sources", "Data sources (official, free to download)", "shown"],
+    ["sources", "Data sources (official, free to download)", "dropdown"],
     ["method", "How the alarm and the prediction work", "dropdown"],
 ]
 
-# 5.4 People named in the footer
+# 5.4 People named in the imprint
 # Set the student who built the project.
 WEBSITE_STUDENT = "Jonas Schmidt"
 # Set the supervisor.
 WEBSITE_SUPERVISOR = "Yingze Hou"
-# Set the supervisor's staff page.
-WEBSITE_SUPERVISOR_URL = "https://www.mgt.tum.de/de/our-academic-staff/info/yingze-hou"
 # Set the professor who heads the Business Analytics professorship.
 WEBSITE_PROFESSOR = "Prof. Jingui Xie"
