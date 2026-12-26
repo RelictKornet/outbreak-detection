@@ -111,8 +111,8 @@ python3 website/build_site.py                       # then open website/public/i
 
 ## Website
 
-https://outbreak-detector.live shows four key figures (reported cases now, estimated from wastewater;
-days since the newest RKI data; outbreak status: normal situation, upcoming outbreak or current outbreak; level now; they follow only the chosen viruses and otherwise use the evaluated settings) and one chart of a freely chosen date range: virus in wastewater on the
+https://outbreak-detector.live shows four key figures (reported cases now, estimated from wastewater or, when reported cases are the chosen signal, the last reported number;
+days since the newest RKI data of that signal; outbreak status: normal situation, upcoming outbreak or current outbreak; level now; they follow all settings except the date range, because they always show the newest data) and one chart of a freely chosen date range: virus in wastewater on the
 left axis, reported cases on the right axis, the alarm threshold, the alarm, the outbreak and
 a prediction as an area that widens with its uncertainty, as far ahead as the date range goes. The numbers of a week appear when the pointer is on it.
 Below are the comparison of all methods for the same date range and the prediction as a table: the likely range of every week and whether it reaches the alarm threshold and the outbreak. One sentence above the chart holds the settings: the viruses (flu, RSV,

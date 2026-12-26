@@ -877,22 +877,22 @@ function fillPrediction(view, settings) {
   fillFields({ prediction_head: `<tr><th>Week</th><th>Wastewater</th><th>Cases per 100,000</th><th>Above alarm threshold</th><th>Outbreak (${settings.severity}× normal)</th></tr>`, prediction_rows: lines.join("") });
 }
 
-// Define a function that fills the four boxes with the situation now; only the ticked viruses matter, every other setting keeps the value evaluated in iteration 2.
-function fillFigures(data, virusNames, shortName, seriesList) {
-  // Take the evaluated settings for the ticked viruses.
-  const evaluated = { ...data.defaults, virus: virusNames.join(",") };
-  // Take all wastewater weeks.
-  const allWeeks = signalWeeks(data, evaluated);
-  // Look at the last 12 months.
-  const settings = { ...evaluated, from: addDays(allWeeks[allWeeks.length - 1].weekEnd, -7 * data.fixed.weeks_per_year) };
-  // Take the wastewater weeks and the reported cases of this time.
+// Define a function that fills the four boxes with the situation now; they follow every setting except the date range, because they always look at the last 12 months.
+function fillFigures(data, sentence, shortName, seriesList) {
+  // List the ticked viruses.
+  const virusNames = sentence.virus.split(",");
+  // Take all weeks of the chosen signal.
+  const allWeeks = signalWeeks(data, sentence);
+  // Replace the chosen date range by the last 12 months.
+  const settings = { ...sentence, from: addDays(allWeeks[allWeeks.length - 1].weekEnd, -7 * data.fixed.weeks_per_year), to: data.defaults.to };
+  // Take the weeks of the signal and the reported cases of this time.
   const weeks = rowsInRange(allWeeks, settings), cases = rowsInRange(combinedCases(data, virusNames), settings);
-  // Add up the estimated reported cases per 100,000 people (computed by build_site.py).
-  const casesPer100k = virusNames.reduce((total, name) => total + data.viruses[name].cases_per_100k, 0);
-  // Read the day on which the newest wastewater data were published.
-  const wastewaterPublished = weeks[weeks.length - 1].published;
-  // Read the day on which the newest reported cases were published.
-  const casesPublished = data.viruses[virusNames[0]].cases_published;
+  // Check whether the reported cases are the chosen signal.
+  const usesCases = settings.signal === "Reported cases";
+  // Take the last reported cases per 100,000 people, or the ones estimated from the newest wastewater (computed by build_site.py).
+  const casesPer100k = usesCases ? cases[cases.length - 1].value : virusNames.reduce((total, name) => total + data.viruses[name].cases_per_100k, 0);
+  // Read the day on which the newest data of the chosen signal were published.
+  const published = usesCases ? data.viruses[virusNames[0]].cases_published : weeks[weeks.length - 1].published;
   // Run the method.
   const result = runRange(weeks, settings, seriesList, data.fixed);
   // Find the actual outbreaks.
@@ -911,7 +911,7 @@ function fillFigures(data, virusNames, shortName, seriesList) {
   fillFields({
     cases_label: `${shortName} cases now`,
     cases_value: `${casesPer100k < 10 ? casesPer100k.toFixed(1) : Math.round(casesPer100k)} <span class="figure-unit">per 100,000</span>`,
-    updated_value: daysAgoText(wastewaterPublished > casesPublished ? wastewaterPublished : casesPublished),
+    updated_value: daysAgoText(published),
     status_label: `${shortName} status now`,
     status_value: `<span class="figure-icon" aria-hidden="true">${status.icon}</span> ${status.name}`,
     level_label: `${shortName} level now`,
@@ -932,7 +932,7 @@ function render(data, settings, seriesList) {
   // Collect the reported cases of the ticked viruses.
   const cases = combinedCases(data, virusNames);
   // Fill the four boxes, which show the situation now.
-  fillFigures(data, virusNames, shortName, seriesList);
+  fillFigures(data, settings, shortName, seriesList);
   // Write the day of the newest wastewater data into its source box.
   fillFields({ published_wastewater: readableDate(weeks[weeks.length - 1].published) });
   // Write the day of the newest case numbers of every virus into its source box.

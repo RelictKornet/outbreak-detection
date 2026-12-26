@@ -90,8 +90,8 @@ Decisions that are valid now, each with its date. When a decision changes, its e
   against the same outbreak week. The page opens with the wastewater.
 - **2026-12-26: Outbreak status instead of the alarm week:** current outbreak = the newest reported cases are
   at or above the severity; upcoming outbreak = an alarm is going on, but the cases have not reached it since; normal situation = neither.
-- **2026-12-26: The four boxes show the situation now.** They follow only the ticked viruses; signal, method, severity and false-alarm budget keep the
-  values evaluated in iteration 2, on the last 12 months, so trying out settings never changes the reported status.
+- **2026-12-26: The four boxes show the situation now.** They follow every setting of the sentence except the date range, because they always look at the last 12 months.
+  Cases, day of the update and level come from the chosen signal: with wastewater the cases are estimated from it, with reported cases it is the last reported number. Severity, method and false-alarm budget act on the status.
 - **2026-12-26: The website compares the methods for the chosen date range**, below the chart: three methods on wastewater and on reported cases, each with
   the delay of the outbreaks that start inside the range (averaged when there are several, with the number of missed ones) and the number of false alarms. An alarm belongs to an outbreak when both share
   a week; an alarm that is over and belongs to none is false. The delay is measured from the actual outbreak, not from RKI's wave start, so it can differ from iteration 2.
