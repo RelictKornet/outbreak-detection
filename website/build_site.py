@@ -41,7 +41,7 @@ sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 # Import the settings file with every fixed number.
 from shared import config
-# Import the estimate of reported cases from wastewater, shared with iteration 2.
+# Import the estimate of reported cases from wastewater.
 from shared.case_estimate import estimate_cases_per_100k, fit_cases_from_wastewater, join_wastewater_and_cases, predict_cases_rest_of_year
 # Import the functions that load the wastewater curve and the reported cases.
 from shared.rki_data import load_cases_weekly, load_wastewater_weekly
@@ -101,7 +101,7 @@ def website_data():
     viruses = {}
     # Go through the viruses a visitor can choose.
     for virus, short_name in config.WEBSITE_VIRUSES:
-        # Fit reported cases to wastewater for this virus, as in iteration 2.
+        # Fit reported cases to wastewater for this virus.
         fit = fit_cases_from_wastewater(join_wastewater_and_cases(virus))
         # Collect the weekly data.
         weeks = weekly_rows(virus)
@@ -111,7 +111,7 @@ def website_data():
         cases_prediction = {}
         # Go through the choices of trend weeks in the settings bar.
         for weeks_used in config.WEBSITE_TREND_WEEKS_USED_CHOICES:
-            # Predict the reported cases until 31 December from the wastewater prediction, as in iteration 2.
+            # Predict the reported cases until 31 December from the wastewater prediction.
             predicted = predict_cases_rest_of_year(load_wastewater_weekly(virus), fit, weeks_used)
             # Start an empty list for the rows of this choice.
             cases_prediction[str(weeks_used)] = []

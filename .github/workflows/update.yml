@@ -90,10 +90,10 @@ jobs:
           # Use Python 3.12.
           python-version: "3.12"
 
-      # Install the five libraries the project uses.
+      # Install the four libraries the project uses.
       - name: Install the libraries
         # Install them with pip.
-        run: python -m pip install numpy pandas scipy matplotlib pytest
+        run: python -m pip install numpy pandas scipy pytest
 
       # Download the newest RKI files; versions.csv only changes when RKI published something new.
       - name: Download the newest RKI data
@@ -132,11 +132,8 @@ jobs:
       - name: Rerun iteration 2
         # Only when there is something to rebuild.
         if: steps.check.outputs.rebuild == 'true'
-        # Run the three scripts of iteration 2.
-        run: |
-          python iteration_2_wastewater/proxy_lead_lag.py
-          python iteration_2_wastewater/wastewater_vs_cases.py
-          python iteration_2_wastewater/cases_from_wastewater.py
+        # Run the script of iteration 2.
+        run: python iteration_2_wastewater/wastewater_vs_cases.py
 
       # Rebuild the website from the newest data.
       - name: Build the website
@@ -153,7 +150,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data/raw iteration_2_wastewater/results iteration_2_wastewater/figures website/public
+          git add -A data/raw iteration_2_wastewater/results website/public
           if git diff --cached --quiet; then
             echo "Nothing changed."
           elif [ "${{ steps.check.outputs.new_data }}" = "true" ]; then

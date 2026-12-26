@@ -10,7 +10,7 @@ The project has three parts, each in its own folder:
 | Part | Folder | Question | Data |
 |---|---|---|---|
 | Iteration 1 | `iteration_1_simulation/` | With the same false-alarm budget, how fast do a fixed threshold, a jump rule and a CUSUM detect outbreaks of different sizes? | Simulated weekly case counts |
-| Iteration 2 | `iteration_2_wastewater/` | Does flu virus in wastewater lead reported cases, and does the same CUSUM raise the flu alarm earlier and more reliably on wastewater than on cases? | RKI wastewater (AMELAG) and notified cases |
+| Iteration 2 | `iteration_2_wastewater/` | Which detector on which signal (wastewater or reported cases) finds a flu wave best, first in a simulation, then on real data? | RKI wastewater (AMELAG) and notified cases |
 | Website | `website/` | The method of iteration 2, run on the newest data every week and shown as a public flu wave monitor: https://outbreak-detector.live | RKI wastewater (AMELAG) |
 
 ## Results so far
@@ -30,18 +30,33 @@ weeks ± standard error, 2,000 simulated outbreaks per size):
 Thresholds act in steps, so the reached ARL₀ differs slightly (fixed threshold 65.9, jump rule 57.9,
 CUSUM 59.9 weeks).
 
-**Iteration 2.** The same CUSUM (tuned for a doubling, ARL₀ ≥ 52 weeks, baseline = previous summer)
-on the national influenza wastewater curve alarmed 2 weeks before the official start of the flu wave
-in 2024/25 and in the start week in 2025/26, without false alarms in the following summers. On
-reported cases it alarmed in week 40 of every season, 8 to 11 weeks before the wave, because case
-counts rise all autumn, and it gave false alarms in the following summers. Current numbers:
-`iteration_2_wastewater/results/wastewater_vs_cases.csv` and
-`iteration_2_wastewater/figures/flu_season_alarms.pdf`. A straight line on the log scale links the
-wastewater value to the reported cases per 100,000 people of the same week (R² 0.83 flu, 0.86 RSV,
-0.88 SARS-CoV-2, weeks since 2023-W40); it estimates this week's reported cases before the case
-numbers are complete (`iteration_2_wastewater/results/cases_from_wastewater.csv`), and, put on the
-wastewater prediction, the reported cases until 31 December (`results/cases_prediction.csv`).
-Unreported cases are not included.
+**Iteration 2.** Three detectors on two signals, each with ARL₀ ≥ 52 weeks and the summer before the
+season as the normal level. One function fills the same matrix twice. Season columns: weeks from the
+wave start to the alarm (negative = before it). False alarms: share of following summers with an alarm.
+
+Matrix 1, simulation (median of 2,000 simulated seasons with the noise and wave start of the real one):
+
+| Method | Wastewater 2024/25 | Wastewater 2025/26 | False alarms | Cases 2024/25 | Cases 2025/26 | False alarms |
+|---|---|---|---|---|---|---|
+| Fixed threshold | 0 | 0 | 30 % | 0 | +1 | 29 % |
+| Jump rule | 0 | 0 | 28 % | 0 | +2 | 28 % |
+| CUSUM | +1 | +1 | 0 % | +1 | +1 | 16 % |
+
+Matrix 2, real data (one season per column, wave start = RKI's official start):
+
+| Method | Wastewater 2024/25 | Wastewater 2025/26 | False alarms | Cases 2024/25 | Cases 2025/26 | False alarms |
+|---|---|---|---|---|---|---|
+| Fixed threshold | -9 | -5 | 50 % | -11 | -8 | 100 % |
+| Jump rule | -4 | 0 | 50 % | -10 | -7 | 0 % |
+| CUSUM | -2 | 0 | 0 % | -11 | -8 | 100 % |
+
+In both matrices the CUSUM on wastewater is the only combination on wastewater without false alarms, at
+the price of a slightly later alarm. Real alarms come earlier than simulated ones, because real signals
+already rise slowly in autumn, before the official wave start; the simulated wave starts exactly there.
+Two real seasons are too few for a firm conclusion. Current numbers: `iteration_2_wastewater/results/`.
+
+The website also estimates reported cases per 100,000 people from wastewater, with a straight line on
+the log scale (`shared/case_estimate.py`). Unreported cases are not included.
 
 ## Repository layout
 
@@ -57,11 +72,8 @@ shared/                       code used by all parts
 iteration_1_simulation/
   fair_comparison_demo.py     prints the delay table above
 iteration_2_wastewater/
-  proxy_lead_lag.py           lag correlations wastewater vs cases (flu, RSV, SARS-CoV-2)
-  wastewater_vs_cases.py      alarms per season on wastewater and on cases
-  cases_from_wastewater.py    reported cases per 100,000 estimated from wastewater
-  results/                    CSV files written by the three scripts
-  figures/                    figure written by wastewater_vs_cases.py
+  wastewater_vs_cases.py      three detectors on two signals: simulation matrix, then real-data matrix
+  results/                    the two matrices as CSV files
 website/
   build_site.py               writes website/public/: the page, its settings bar and the weekly data
   monitor.js                  runs the method in the browser with the visitor's settings
@@ -80,16 +92,14 @@ DECISIONS.md                  the decisions behind the method, with dates
 
 ## How to run
 
-Python 3.12 with numpy, pandas, scipy, matplotlib and pytest. Run everything from this folder:
+Python 3.12 with numpy, pandas, scipy and pytest. Run everything from this folder:
 
 ```
-python3 -m pip install numpy pandas scipy matplotlib pytest
+python3 -m pip install numpy pandas scipy pytest
 python3 data/download_data.py                       # newest RKI data
 python3 -m pytest                                   # tests
 python3 iteration_1_simulation/fair_comparison_demo.py
-python3 iteration_2_wastewater/proxy_lead_lag.py
 python3 iteration_2_wastewater/wastewater_vs_cases.py
-python3 iteration_2_wastewater/cases_from_wastewater.py
 python3 website/build_site.py                       # then open website/public/index.html
 ```
 

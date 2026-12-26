@@ -46,7 +46,7 @@ MAX_CUSUM_THRESHOLD = 20.0
 BASELINE_MEAN = 10.0
 # Set the outbreak sizes to test, from small (+10 %) to large (3x), because the winner may depend on the size (supervisor feedback, 4 Dec 2026).
 TEST_OUTBREAK_FACTORS = [1.1, 1.2, 1.3, 1.5, 2.0, 3.0]
-# Set how many outbreak series are used to measure the delay (modelling choice).
+# Set how many outbreak series are used to measure the delay, also in iteration 2 (modelling choice).
 N_OUTBREAK_SERIES = 2000
 # Set the week in which the outbreak starts, counting from week 0 (modelling choice).
 ONSET_WEEK = 20
@@ -102,16 +102,14 @@ BASELINE_FIRST_WEEK = 22
 BASELINE_LAST_WEEK = 35
 # Set the calendar week in which every season starts, as in RKI reports (RKI).
 SEASON_FIRST_WEEK = 40
-# Set the first season to evaluate by its start year; 2023/24 has no wastewater summer before it (AMELAG flu starts Nov 2023).
-FIRST_CASE_STUDY_SEASON = 2024
-# Store RKI's official start week of each flu wave, from RKI's end-of-season weekly reports.
+# Store RKI's official start week of each flu wave, from RKI's end-of-season weekly reports; 2023/24 is left out, because AMELAG has no flu data for the summer before it.
 RKI_FLU_WAVE_START = {}
 # Season 2024/25: wave from week 51/2024 to week 14/2025 (RKI influenza weekly report KW 20/2025; first announced as week 1/2025).
 RKI_FLU_WAVE_START[2024] = "2024-W51"
 # Season 2025/26: wave from week 48/2025 to week 10/2026 (RKI influenza weekly report KW 13/2026).
 RKI_FLU_WAVE_START[2025] = "2025-W48"
-# Set the largest lag in weeks tested between wastewater and cases (modelling choice).
-MAX_LAG_WEEKS = 4
+# Set how much a simulated flu wave grows per week, for both signals (modelling choice: in the six weeks after both RKI wave starts, wastewater grew 1.3x-1.4x and cases 1.4x-1.5x per week).
+WAVE_WEEKLY_GROWTH = 1.4
 # Store which case file belongs to which wastewater virus type (RKI).
 CASE_FILE_OF_VIRUS = {}
 # Pair influenza A and B in wastewater with notified influenza cases.

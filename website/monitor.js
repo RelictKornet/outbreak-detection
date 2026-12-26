@@ -6,7 +6,7 @@
 //   with the viruses and settings the visitor picks in the settings bar, and
 //   writes the key figures, the two charts (virus in wastewater and reported
 //   cases, January to December, each with its prediction to 31 December; the
-//   case prediction is computed by build_site.py with the code of iteration 2)
+//   case prediction is computed by build_site.py with shared/case_estimate.py)
 //   and the track record. Every step of the method mirrors a function
 //   in shared/season_monitor.py, shared/detectors.py or shared/calibration.py
 //   (named in the comments); tests/test_website_monitor.py checks that both give
@@ -667,7 +667,7 @@ function render(data, settings, seriesList, hidden, view) {
   const palette = { first: firstYear, current: Number(weeks[weeks.length - 1].weekEnd.slice(0, 4)) };
   // Name the ticked viruses in the settings bar.
   document.getElementById("virus-summary").textContent = shortName;
-  // Add up the estimated reported cases per 100,000 people of the ticked viruses (computed by build_site.py, as in iteration 2).
+  // Add up the estimated reported cases per 100,000 people of the ticked viruses (computed by build_site.py).
   const casesPer100k = virusNames.reduce((total, name) => total + data.viruses[name].cases_per_100k, 0);
   // Fill the box of the reported cases.
   fillFields({ cases_label: `${shortName} cases now`, cases_value: `${casesPer100k < 10 ? casesPer100k.toFixed(1) : Math.round(casesPer100k)} <span class="figure-unit">per 100,000</span>`, case_fit_first_week: readableWeek(data.fixed.case_fit_first_week) });

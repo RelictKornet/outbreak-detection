@@ -1,21 +1,21 @@
 # =============================================================================
-# Iteration 2b: wastewater against reported cases - who raises the flu alarm first?
+# Iteration 2: which detector on which signal finds a flu wave best?
 # -----------------------------------------------------------------------------
 # What this script does:
-#   Runs the same CUSUM, with the same false-alarm budget, once on the national
-#   influenza wastewater curve and once on the notified influenza cases. For each
-#   season it records when each signal raises the alarm, when that alarm could
-#   have been known (publication day), and how this compares with RKI's official
-#   start of the flu wave.
+#   Compares three detectors (fixed threshold, jump rule, CUSUM) on two signals
+#   (influenza wastewater, reported influenza cases), all with the same false-alarm
+#   budget (ARL0). It fills the same matrix twice with the same function: first with
+#   simulated flu seasons, then with the real flu seasons.
 #
 # Agenda:
 #   1. Settings and shared code
-#   2. Comparing one season with RKI's official start
-#   3. Checking the following summer for false alarms
-#   4. Drawing the figure
-#   5. Running the experiment
+#   2. Choosing the signals, the detectors and the seasons
+#   3. Calibrating every detector to the same ARL0
+#   4. Getting the real and the simulated weeks
+#   5. Filling the matrix
+#   6. Running the experiment
 #
-# How to run (from the Code folder):
+# How to run:
 #   Click the run button in VS Code, or type: python3 iteration_2_wastewater/wastewater_vs_cases.py
 # =============================================================================
 
@@ -24,233 +24,249 @@
 # 1. Settings and shared code
 # -----------------------------------------------------------------------------
 
+# Import os to set the folder the script works in.
+import os
 # Import sys to tell Python where the shared code files are.
 import sys
-# Import Path to find the Code folder and to create output folders.
+# Import Path to find the Code folder and to create the results folder.
 from pathlib import Path
 
-# Import matplotlib to draw the figure.
-import matplotlib
-# Draw into files only, without opening a window.
-matplotlib.use("Agg")
-# Import the plotting functions.
-import matplotlib.pyplot as plt
-# Import numpy for logarithms and the random number generator.
+# Import numpy for logarithms, the median and the random number generator.
 import numpy as np
 # Import pandas for tables.
 import pandas as pd
 
-# Add the Code folder (one level above iteration_2_wastewater/) to the places Python looks for code files.
-sys.path.append(str(Path(__file__).resolve().parent.parent))
+# Find the Code folder, one level above iteration_2_wastewater/.
+code_folder = Path(__file__).resolve().parent.parent
+# Work in the Code folder, so the data files are found no matter which folder is open in the editor.
+os.chdir(code_folder)
+# Add the Code folder to the places Python looks for code files.
+sys.path.append(str(code_folder))
 
 # Import the settings file with every fixed number.
 from shared import config
-# Import the normal CUSUM for the summer check.
-from shared.detectors import normal_cusum_first_alarm
-# Import the functions that load the RKI files and handle week labels.
-from shared.rki_data import load_cases_weekly, load_wastewater_weekly, week_label_to_sunday
+# Import the one shared calibration function.
+from shared.calibration import calibrate_threshold
+# Import the three detectors from the shared detector file.
+from shared.detectors import fixed_threshold_first_alarm, jump_rule_first_alarm, normal_cusum_first_alarm
+# Import the functions that load the RKI files.
+from shared.rki_data import load_cases_weekly, load_wastewater_weekly
 # Import the season method shared with the website.
-from shared.season_monitor import make_calibration_series, rows_between, run_season, season_of_week
+from shared.season_monitor import make_calibration_series, rows_between, run_season
+# Import the functions that simulate weeks without and with a flu wave.
+from shared.simulation import make_standard_normal_series, make_wave_series
 
 # Create the random number generator with a fixed seed so every run gives the same numbers.
 rng = np.random.default_rng(config.RANDOM_SEED)
 
 
 # -----------------------------------------------------------------------------
-# 2. Comparing one season with RKI's official start
+# 2. Choosing the signals, the detectors and the seasons
 # -----------------------------------------------------------------------------
 
-# Define a function that turns the monitor of one season into a result row.
-def season_result(signal_table, monitor):
-    """Take a weekly table and the monitor dict of one season; return a result row with the alarm and the comparison with RKI."""
-    # Read the season start year.
-    season_year = monitor["season_year"]
-    # Read the season's weekly values.
-    season = monitor["season"]
-    # Read the position of the alarm week, or None.
-    alarm_index = monitor["alarm_index"]
-    # Read RKI's official wave start of this season (None if not announced yet).
-    rki_start = config.RKI_FLU_WAVE_START.get(season_year)
-    # Start the result row with the season and the fitted numbers.
-    row = {"season": f"{season_year}/{str(season_year + 1)[2:]}", "summer_level": 10 ** monitor["baseline_mean"], "noise_sd_log10": monitor["noise_sd"], "shift_sd": monitor["shift_sd"], "threshold": monitor["threshold"], "arl0_reached": monitor["arl0_weeks"]}
-    # Start with an empty alarm.
-    row["alarm_week"] = None
-    # Start with an empty publication day.
-    row["alarm_published"] = None
-    # Start with an empty level at the alarm.
-    row["level_at_alarm_vs_summer"] = None
-    # Fill in the alarm when the CUSUM raised one.
-    if alarm_index is not None:
-        # Store the week of the alarm.
-        row["alarm_week"] = season.loc[alarm_index, "week_label"]
-        # Store the day the alarm could first have been known, because the data are published with a delay.
-        row["alarm_published"] = season.loc[alarm_index, "published"]
-        # Store how many times the summer level the signal had reached in the alarm week.
-        row["level_at_alarm_vs_summer"] = round(season.loc[alarm_index, "times_summer_level"], 2)
-    # Store RKI's official start week.
-    row["rki_wave_start"] = rki_start
-    # Start with an empty comparison.
-    row["weeks_before_rki_start"] = None
-    # Compare with RKI only when both the alarm and the official start exist.
-    if alarm_index is not None and rki_start is not None:
-        # Count the weeks from the alarm week to the official start (positive = alarm before the official start).
-        row["weeks_before_rki_start"] = (week_label_to_sunday(rki_start) - week_label_to_sunday(row["alarm_week"])).days // 7
-    # Add the false-alarm check of the following summer.
-    row["false_alarm_next_summer"] = check_next_summer(signal_table, monitor)
-    # Return the result row.
-    return row
+# Store the weekly table of each signal under a readable name.
+signals = {}
+# Add the national influenza wastewater curve.
+signals["Wastewater"] = load_wastewater_weekly(config.CASE_STUDY_VIRUS)
+# Add the reported influenza cases.
+signals["Reported cases"] = load_cases_weekly(config.FLU_CASES_FILE)
+# Take log10 of the wastewater values, so a doubling is always the same step.
+signals["Wastewater"]["log_value"] = np.log10(signals["Wastewater"]["value"])
+# Take log10 of the cases plus one, because a week can have zero cases.
+signals["Reported cases"]["log_value"] = np.log10(signals["Reported cases"]["value"] + 1)
+
+# Store each detector function under a readable name.
+detectors = {}
+# Add the fixed-threshold rule.
+detectors["Fixed threshold"] = fixed_threshold_first_alarm
+# Add the jump rule.
+detectors["Jump rule"] = jump_rule_first_alarm
+# Add the CUSUM.
+detectors["CUSUM"] = normal_cusum_first_alarm
+
+# Start an empty list for the start years of the seasons to compare.
+seasons = []
+# Go through the seasons for which RKI has published the official start of the flu wave.
+for season_year in config.RKI_FLU_WAVE_START:
+    # Use a season only when the summer after it is over, because that summer is checked for false alarms.
+    if signals["Wastewater"]["week_label"].max() >= f"{season_year + 1}-W{config.SEASON_FIRST_WEEK}":
+        # Keep the season.
+        seasons.append(season_year)
+
+
+# Define a function that writes a season the usual way.
+def season_name(season_year):
+    """Take the start year of a season; return its name, for example "2025/26"."""
+    # Join the start year and the last two digits of the next year.
+    return f"{season_year}/{str(season_year + 1)[2:]}"
 
 
 # -----------------------------------------------------------------------------
-# 3. Checking the following summer for false alarms
+# 3. Calibrating every detector to the same ARL0
 # -----------------------------------------------------------------------------
 
-# Define a function that runs the season's CUSUM, restarted at zero, through the next summer, when there is no flu wave.
-def check_next_summer(signal_table, monitor):
-    """Take a weekly table and the monitor dict of one season; return the week of a false alarm in the next summer, "none", or "no data yet"."""
-    # Read the season start year.
-    season_year = monitor["season_year"]
-    # Take the summer weeks of the next year.
-    summer = rows_between(signal_table, f"{season_year + 1}-W{config.BASELINE_FIRST_WEEK:02d}", f"{season_year + 1}-W{config.SEASON_FIRST_WEEK - 1:02d}")
-    # Report missing data when the next summer has not happened yet.
-    if len(summer) == 0:
-        # Return a note instead of a week.
-        return "no data yet"
-    # Standardise the summer weeks with this season's baseline.
-    z_values = ((summer["log_value"] - monitor["baseline_mean"]) / monitor["noise_sd"]).tolist()
-    # Run the CUSUM through the summer with the frozen threshold.
-    alarm_index = normal_cusum_first_alarm(z_values, monitor["threshold"], {"shift_sd": monitor["shift_sd"]})
-    # Report "none" when the summer stayed quiet, as it should.
-    if alarm_index is None:
-        # Return the note for a quiet summer.
-        return "none"
-    # Return the week of the false alarm otherwise.
-    return summer.loc[alarm_index, "week_label"]
+# Define a function that calibrates all detectors for one signal and season.
+def calibrate_all(monitor, normal_series_list):
+    """Take the monitor dict of one season and outbreak-free series; return the threshold, the reached ARL0 and the settings of every detector."""
+    # Store the calibration of each detector.
+    calibration = {}
+    # Go through the detectors one by one.
+    for detector_name in detectors:
+        # Give every detector the size of a doubling in noise units; only the CUSUM uses it.
+        settings = {"shift_sd": monitor["shift_sd"]}
+        # Find the smallest threshold that meets the false-alarm budget.
+        threshold, arl0_weeks = calibrate_threshold(detectors[detector_name], settings, normal_series_list, config.ARL0_TARGET_WEEKS, 0.0, config.MAX_CUSUM_THRESHOLD, False, config.N_BISECTION_STEPS)
+        # Store the three results.
+        calibration[detector_name] = {"threshold": threshold, "arl0_weeks": arl0_weeks, "settings": settings}
+    # Return the calibration of all detectors.
+    return calibration
 
 
 # -----------------------------------------------------------------------------
-# 4. Drawing the figure
+# 4. Getting the real and the simulated weeks
 # -----------------------------------------------------------------------------
+# Both functions return the same thing: a list of runs. Each run holds the weeks of one
+# flu season and of the summer after it, in noise units (0 = normal summer level).
 
-# Define a function that draws one panel per season with both signals, their alarms and RKI's official start.
-def draw_figure(monitors, seasons, file_path):
-    """Take the monitor dicts per signal and season, the list of seasons and a file path; save the figure as PDF."""
-    # Create one panel per season, side by side, with the same y axis.
-    figure, axes = plt.subplots(1, len(seasons), figsize=(4.4 * len(seasons), 4), sharey=True)
-    # Store one colour per signal.
-    colours = {"Wastewater": "tab:blue", "Reported cases": "tab:orange"}
-    # Go through the seasons and their panels.
-    for panel_number in range(len(seasons)):
-        # Take the season start year of this panel.
-        season_year = seasons[panel_number]
-        # Take the panel.
-        axis = axes[panel_number]
-        # Go through both signals.
-        for signal_name in colours:
-            # Take the monitor of this signal and season.
-            monitor = monitors[(signal_name, season_year)]
-            # Take the weekly values.
-            season = monitor["season"]
-            # Draw the signal as "times the summer level" against the week number since week 40.
-            axis.plot(range(len(season)), season["times_summer_level"], color=colours[signal_name], label=signal_name)
-            # Mark the alarm when there is one.
-            if monitor["alarm_index"] is not None:
-                # Draw a dot at the alarm week.
-                axis.plot(monitor["alarm_index"], season.loc[monitor["alarm_index"], "times_summer_level"], "o", color=colours[signal_name], markersize=8)
-        # Read RKI's official start of this season.
-        rki_start = config.RKI_FLU_WAVE_START.get(season_year)
-        # Draw the official start when RKI has announced it.
-        if rki_start is not None:
-            # Count the weeks from week 40 to the official start.
-            start_position = (week_label_to_sunday(rki_start) - week_label_to_sunday(f"{season_year}-W{config.SEASON_FIRST_WEEK}")).days // 7
-            # Draw a dashed vertical line at the official start.
-            axis.axvline(start_position, color="grey", linestyle="--", label="RKI official wave start")
-        # Use a log scale, so a doubling is the same height everywhere.
-        axis.set_yscale("log")
-        # Name the season in the panel title.
-        axis.set_title(f"Season {season_year}/{str(season_year + 1)[2:]}")
-        # Label the x axis with its unit.
-        axis.set_xlabel("Weeks since calendar week 40")
-        # Show only the first 26 weeks, where the waves start.
-        axis.set_xlim(0, 26)
-    # Label the shared y axis with its unit.
-    axes[0].set_ylabel("Times the summer level (log scale)")
-    # Put the legend into the first panel.
-    axes[0].legend(fontsize=8)
-    # Remove empty space around the panels.
-    figure.tight_layout()
-    # Save the figure as PDF without a creation date, so an unchanged figure gives an unchanged file.
-    figure.savefig(file_path, metadata={"CreationDate": None})
+# Define a function that returns the real weeks of one signal and season.
+def real_runs(signal_table, monitor):
+    """Take a weekly table and the monitor dict of one season; return a list with one run: the real season and the real summer after it."""
+    # Read the year of the summer after the season.
+    next_year = monitor["season_year"] + 1
+    # Take the weeks of that summer.
+    summer = rows_between(signal_table, f"{next_year}-W{config.BASELINE_FIRST_WEEK}", f"{next_year}-W{config.SEASON_FIRST_WEEK - 1}")
+    # Express the summer weeks in noise units, as run_season did for the season.
+    summer_z = (summer["log_value"] - monitor["baseline_mean"]) / monitor["noise_sd"]
+    # Return the only real run.
+    return [{"season": monitor["season"]["z"].tolist(), "summer": summer_z.tolist()}]
+
+
+# Define a function that simulates many seasons like the real one.
+def simulated_runs(real_run, start_index, monitor):
+    """Take the real run, the week of the wave start and the monitor dict; return a list of simulated runs with the same length, wave start and noise."""
+    # Compute how much the wave rises per week, in noise units.
+    rise_per_week = np.log10(config.WAVE_WEEKLY_GROWTH) / monitor["noise_sd"]
+    # Start an empty list for the runs.
+    runs = []
+    # Repeat for the chosen number of simulated seasons.
+    for run in range(config.N_OUTBREAK_SERIES):
+        # Simulate a season with a flu wave that starts in the same week as the real one.
+        season = make_wave_series(len(real_run["season"]), start_index, rise_per_week, rng)
+        # Simulate a summer without any wave.
+        summer = make_standard_normal_series(len(real_run["summer"]), rng)
+        # Keep both parts.
+        runs.append({"season": season, "summer": summer})
+    # Return all runs.
+    return runs
 
 
 # -----------------------------------------------------------------------------
-# 5. Running the experiment
+# 5. Filling the matrix
+# -----------------------------------------------------------------------------
+
+# Define a function that fills the matrix; it is used in the same way for simulated and for real runs.
+def make_matrix(runs, start_indexes, calibrations):
+    """Take the runs, the wave starts and the calibrations of every signal and season; return a table with one line per detector."""
+    # Start an empty list for the lines of the matrix.
+    lines = []
+    # Go through the detectors one by one.
+    for detector_name in detectors:
+        # Start the line with the detector name.
+        line = {"Method": detector_name}
+        # Go through the signals one by one.
+        for name in signals:
+            # Start an empty list that notes for each summer whether there was a false alarm.
+            false_alarms = []
+            # Go through the seasons one by one.
+            for season_year in seasons:
+                # Take the calibration of this detector.
+                calibration = calibrations[(name, season_year)][detector_name]
+                # Start an empty list for the delays.
+                delays = []
+                # Go through all runs of this signal and season.
+                for run in runs[(name, season_year)]:
+                    # Find the week of the first alarm in the season.
+                    alarm_week = detectors[detector_name](run["season"], calibration["threshold"], calibration["settings"])
+                    # Treat "no alarm at all" as an alarm at the end of the season.
+                    if alarm_week is None:
+                        # Use the season length as the alarm week.
+                        alarm_week = len(run["season"])
+                    # Store how many weeks after the wave start the alarm came (negative = before it).
+                    delays.append(alarm_week - start_indexes[season_year])
+                    # Look for an alarm in the summer, which is a false alarm because there is no flu wave.
+                    summer_alarm = detectors[detector_name](run["summer"], calibration["threshold"], calibration["settings"])
+                    # Note whether there was one.
+                    false_alarms.append(summer_alarm is not None)
+                # Write the median delay, the middle value, because a few very early false alarms hardly move it.
+                line[f"{name} {season_name(season_year)}"] = f"{np.median(delays):+.0f}"
+            # Write the share of summers with a false alarm.
+            line[f"{name} false alarms"] = f"{100 * np.mean(false_alarms):.0f} %"
+        # Keep the finished line.
+        lines.append(line)
+    # Return the lines as a table.
+    return pd.DataFrame(lines)
+
+
+# -----------------------------------------------------------------------------
+# 6. Running the experiment
 # -----------------------------------------------------------------------------
 
 # Run the whole experiment only when this file is started directly.
 if __name__ == "__main__":
-    # 5.1 Load both signals and put them on a log10 scale.
-    # Store both weekly tables under a readable name.
-    signals = {}
-    # Load the national influenza wastewater curve.
-    signals["Wastewater"] = load_wastewater_weekly(config.CASE_STUDY_VIRUS)
-    # Load the notified influenza cases.
-    signals["Reported cases"] = load_cases_weekly(config.FLU_CASES_FILE)
-    # Take log10 of the wastewater values.
-    signals["Wastewater"]["log_value"] = np.log10(signals["Wastewater"]["value"])
-    # Take log10 of the cases plus one, because a week can have zero cases.
-    signals["Reported cases"]["log_value"] = np.log10(signals["Reported cases"]["value"] + 1)
-
-    # 5.2 List the seasons from the first evaluable one to the season of the newest wastewater week.
-    # Find the season of the newest wastewater week.
-    last_season = season_of_week(signals["Wastewater"]["week_label"].max())
-    # List every season in between.
-    seasons = list(range(config.FIRST_CASE_STUDY_SEASON, last_season + 1))
-
-    # 5.3 Replay every season for both signals.
-    # Simulate the outbreak-free series for calibration once.
+    # 6.1 Calibrate every detector and get the weeks of every signal and season.
+    # Simulate the outbreak-free series for calibration once, so every detector is calibrated on the same data.
     normal_series_list = make_calibration_series(rng)
-    # Store the monitor of each signal and season.
-    monitors = {}
-    # Store the result rows.
-    rows = []
-    # Store the weekly values of each signal and season for the saved file.
-    weekly_tables = []
-    # Go through the seasons.
-    for season_year in seasons:
-        # Go through both signals.
-        for signal_name in signals:
-            # Run the CUSUM through this season.
-            monitor = run_season(signals[signal_name], season_year, normal_series_list)
-            # Keep the monitor for the figure.
-            monitors[(signal_name, season_year)] = monitor
-            # Turn it into a result row.
-            row = season_result(signals[signal_name], monitor)
-            # Add the signal name to the row.
-            row["signal"] = signal_name
-            # Keep the row.
-            rows.append(row)
-            # Keep the weekly values, with the signal and season added.
-            weekly_tables.append(monitor["season"].assign(signal=signal_name, season_year=season_year))
+    # Store the position of the official wave start in each season (0 = week 40).
+    start_indexes = {}
+    # Store the calibrations.
+    calibrations = {}
+    # Store the simulated runs.
+    simulated = {}
+    # Store the real runs.
+    real = {}
+    # Print the title of the calibration results.
+    print(f"Calibration: every detector must reach ARL0 >= {config.ARL0_TARGET_WEEKS} weeks on outbreak-free data")
+    # Go through the signals one by one.
+    for name in signals:
+        # Go through the seasons one by one.
+        for season_year in seasons:
+            # Fit the normal level and the noise from the summer before, and express the season in noise units.
+            monitor = run_season(signals[name], season_year, normal_series_list)
+            # Find the position of RKI's official wave start in the season.
+            start_indexes[season_year] = monitor["season"]["week_label"].tolist().index(config.RKI_FLU_WAVE_START[season_year])
+            # Calibrate every detector.
+            calibrations[(name, season_year)] = calibrate_all(monitor, normal_series_list)
+            # Take the real weeks.
+            real[(name, season_year)] = real_runs(signals[name], monitor)
+            # Simulate seasons with the same length, wave start and noise.
+            simulated[(name, season_year)] = simulated_runs(real[(name, season_year)][0], start_indexes[season_year], monitor)
+            # Go through the detectors one by one.
+            for detector_name in detectors:
+                # Take the calibration of this detector.
+                calibration = calibrations[(name, season_year)][detector_name]
+                # Print the threshold and the ARL0 it actually reached.
+                print(f"  {name:<15} {season_name(season_year)} {detector_name:<16} threshold = {calibration['threshold']:.3f}  ARL0 reached = {calibration['arl0_weeks']:6.1f} weeks")
 
-    # 5.4 Save the tables and the figure.
-    # Create the results folder of iteration 2 if it does not exist yet.
+    # 6.2 Fill the same matrix with the simulated and with the real seasons.
+    # Fill the matrix with the simulated seasons.
+    simulation_matrix = make_matrix(simulated, start_indexes, calibrations)
+    # Fill the matrix with the real seasons.
+    real_matrix = make_matrix(real, start_indexes, calibrations)
+
+    # 6.3 Save and print both matrices.
+    # Create the results folder if it does not exist yet.
     Path("iteration_2_wastewater/results").mkdir(parents=True, exist_ok=True)
-    # Create the figures folder of iteration 2 if it does not exist yet.
-    Path("iteration_2_wastewater/figures").mkdir(parents=True, exist_ok=True)
-    # Save the result table, rounded to 6 decimals, so tiny rounding differences between computers do not change the file.
-    pd.DataFrame(rows).round(6).to_csv("iteration_2_wastewater/results/wastewater_vs_cases.csv", index=False)
-    # Save the weekly values of every season and signal, rounded the same way, so each alarm can be checked in Excel.
-    pd.concat(weekly_tables).round(6).to_csv("iteration_2_wastewater/results/wastewater_vs_cases_series.csv", index=False)
-    # Draw and save the figure.
-    draw_figure(monitors, seasons, "iteration_2_wastewater/figures/flu_season_alarms.pdf")
-
-    # 5.5 Print the results.
-    # Print the title.
-    print(f"Same CUSUM (tuned for a doubling, ARL0 >= {config.ARL0_TARGET_WEEKS} weeks) on influenza wastewater and on notified cases")
-    # Go through the result rows.
-    for row in rows:
-        # Print the season, signal, fitted noise and threshold.
-        print(f"\n  {row['season']} {row['signal']:<15} noise = {row['noise_sd_log10']:.3f} log10, shift = {row['shift_sd']:5.1f} SD, threshold = {row['threshold']:.2f}, ARL0 = {row['arl0_reached']:.0f} weeks")
-        # Print the alarm, its publication day and the comparison with RKI.
-        print(f"    alarm in {row['alarm_week']} (published {row['alarm_published']}), level {row['level_at_alarm_vs_summer']}x summer, RKI start {row['rki_wave_start']}, weeks before RKI start: {row['weeks_before_rki_start']}, false alarm next summer: {row['false_alarm_next_summer']}")
+    # Save the matrix of the simulation.
+    simulation_matrix.to_csv("iteration_2_wastewater/results/matrix_simulation.csv", index=False)
+    # Save the matrix of the real data.
+    real_matrix.to_csv("iteration_2_wastewater/results/matrix_real_data.csv", index=False)
+    # Explain how to read both matrices.
+    print("\nSeason columns: weeks from the wave start to the alarm (negative = before it). False alarms: share of summers with an alarm.")
+    # Print the title of the first matrix.
+    print(f"\nMatrix 1: simulation (median of {config.N_OUTBREAK_SERIES} simulated seasons per column)")
+    # Print the first matrix without row numbers.
+    print(simulation_matrix.to_string(index=False))
+    # Print the title of the second matrix.
+    print("\nMatrix 2: real data (one real season per column, wave start = RKI's official start)")
+    # Print the second matrix without row numbers.
+    print(real_matrix.to_string(index=False))

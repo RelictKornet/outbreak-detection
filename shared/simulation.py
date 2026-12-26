@@ -4,7 +4,7 @@
 # What this file does:
 #   Draws the synthetic series used to calibrate thresholds and to measure
 #   detection delays: outbreak-free Poisson counts, Poisson counts with an
-#   outbreak, and outbreak-free standardised values for the normal CUSUM.
+#   outbreak, and standardised values (in noise units) without and with a flu wave.
 #
 # Agenda:
 #   1. Imports
@@ -56,3 +56,16 @@ def make_standard_normal_series(n_weeks: int, rng: np.random.Generator) -> list[
     """Take a number of weeks and a random generator; return independent standard normal values."""
     # Draw n_weeks values from the standard normal distribution and turn them into a plain Python list.
     return rng.standard_normal(n_weeks).tolist()
+
+
+# Define a function that simulates standardised values with a flu wave that starts in a given week and keeps growing.
+def make_wave_series(n_weeks, start_index, rise_per_week, rng):
+    """Take a number of weeks, the week of the wave start, the rise per week in noise units and a generator; return standardised values with a wave."""
+    # Start with weeks that contain only noise.
+    values = make_standard_normal_series(n_weeks, rng)
+    # Go through the weeks from the wave start on.
+    for week in range(start_index, n_weeks):
+        # Add the wave, which has risen by one more step every week.
+        values[week] = values[week] + (week - start_index + 1) * rise_per_week
+    # Return the series.
+    return values
