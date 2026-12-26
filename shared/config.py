@@ -96,21 +96,15 @@ CASES_PUBLICATION_DELAY_DAYS = 4
 
 # Set the wastewater virus type used in the case study and on the website (AMELAG column typ).
 CASE_STUDY_VIRUS = "Influenza A+B"
-# Set the first calendar week of the summer weeks that define the outbreak-free baseline (modelling choice).
-BASELINE_FIRST_WEEK = 22
-# Set the last calendar week of the summer baseline (modelling choice).
-BASELINE_LAST_WEEK = 35
-# Start every season in the week after the baseline, so no separate start week has to be chosen and the search for the outbreak begins as early as possible.
-SEASON_FIRST_WEEK = BASELINE_LAST_WEEK + 1
-# Store RKI's official start week of each flu wave, from RKI's end-of-season weekly reports; 2023/24 is left out, because AMELAG has no flu data for the summer before it.
-RKI_FLU_WAVE_START = {}
-# Season 2024/25: wave from week 51/2024 to week 14/2025 (RKI influenza weekly report KW 20/2025; first announced as week 1/2025).
-RKI_FLU_WAVE_START[2024] = "2024-W51"
-# Season 2025/26: wave from week 48/2025 to week 10/2026 (RKI influenza weekly report KW 13/2026).
-RKI_FLU_WAVE_START[2025] = "2025-W48"
-# Season 2026/27: wave from week 50/2026 (RKI weekly report KW 51/2026).
-RKI_FLU_WAVE_START[2026] = "2026-W50"
-# Set how much a simulated flu wave grows per week, for both signals (modelling choice: in the six weeks after both RKI wave starts, wastewater grew 1.3x-1.4x and cases 1.4x-1.5x per week).
+# Set the first week of the outbreak-free baseline: the first quiet stretch in the flu wastewater data, which start in the middle of a wave in November 2023 (modelling choice).
+BASELINE_FIRST_WEEK = "2024-W22"
+# Set how many weeks in a row form the baseline, also on the website (modelling choice: 2024-W22 to W35, the quietest 14 weeks of wastewater in 2024).
+BASELINE_WEEKS = 14
+# Set the official start week of the outbreak that follows the baseline (RKI influenza weekly report KW 20/2025; first announced as week 1/2025).
+OUTBREAK_START_WEEK = "2024-W51"
+# Set how many weeks a simulated flu wave lasts, long enough for every detector to raise an alarm (modelling choice).
+SIMULATED_WAVE_WEEKS = 20
+# Set how much a simulated flu wave grows per week, for both signals (modelling choice: in the six weeks after the RKI wave starts 2024-W51 and 2025-W48, wastewater grew 1.3x-1.4x and cases 1.4x-1.5x per week).
 WAVE_WEEKLY_GROWTH = 1.4
 # Store which case file belongs to which wastewater virus type (RKI).
 CASE_FILE_OF_VIRUS = {}
@@ -120,7 +114,7 @@ CASE_FILE_OF_VIRUS["Influenza A+B"] = FLU_CASES_FILE
 CASE_FILE_OF_VIRUS["RSV A+B"] = RSV_CASES_FILE
 # Pair SARS-CoV-2 in wastewater with notified COVID-19 cases.
 CASE_FILE_OF_VIRUS["SARS-CoV-2"] = COVID_CASES_FILE
-# Set the first week used to fit reported cases to wastewater: season 2023/24, after COVID-19 testing rules ended in spring 2023 (modelling choice).
+# Set the first week used to fit reported cases to wastewater, after COVID-19 testing rules ended in spring 2023 (modelling choice).
 CASE_FIT_FIRST_WEEK = "2023-W40"
 
 
@@ -140,7 +134,7 @@ WEBSITE_VIRUSES = [
     ["RSV A+B", "RSV"],
     ["SARS-CoV-2", "COVID-19"],
 ]
-# Set the method the website opens with, a name from SEASON_DETECTORS in shared/detectors.py (no false alarms on wastewater in iteration 2).
+# Set the method the website opens with, a name from SIGNAL_DETECTORS in shared/detectors.py (no false alarms on wastewater in iteration 2).
 WEBSITE_DEFAULT_METHOD = "CUSUM"
 # List the signals the alarm can use, with the names of iteration 2; the page opens with the first one.
 WEBSITE_SIGNALS = ["Wastewater", "Reported cases"]
@@ -150,18 +144,28 @@ WEBSITE_MAX_FALSE_ALARM_YEARS = 5
 WEEKS_PER_YEAR = 52
 # Set the smallest and the largest outbreak severity a visitor can type, as a multiple of the baseline (default OUTBREAK_SEVERITY; 1.1 is the smallest outbreak of iteration 1).
 WEBSITE_SEVERITY_LIMITS = [1.1, 50]
-# Set the default number of recent weeks whose trend enters the prediction to 31 December (modelling choice: one month).
-WEBSITE_TREND_WEEKS_USED = 4
-# Set the smallest and the largest number of trend weeks a visitor can type (a trend needs two weeks).
-WEBSITE_TREND_WEEKS_LIMITS = [2, 52]
-# Set the fewest baseline weeks with data a season needs to be shown (modelling choice: RSV data start in autumn 2024).
-WEBSITE_MIN_BASELINE_WEEKS = 6
+# Set how many weeks in a row the signal must be back to normal before an alarm or an outbreak is over (modelling choice: one month, so a short dip does not split a wave in two).
+WEBSITE_QUIET_WEEKS = 4
+# Set how many predicted weeks the page shows at first (modelling choice: half a year, enough for the rest of a winter wave).
+WEBSITE_DEFAULT_PREDICTION_WEEKS = 26
+# Set how many years ahead a visitor can look at most (only protects the page from typing errors in the date).
+WEBSITE_LONGEST_PREDICTION_YEARS = 10
 
-# 5.3 Actual outbreak in the reported cases (found afterwards with all available data; an outbreak week has at least OUTBREAK_SEVERITY times the normal number of cases)
-# Set the share of a season's cases below which a week counts as quiet; the quiet weeks give the normal number of cases (US health authority CDC: under 2 % of the season's positive flu tests).
-OUTBREAK_QUIET_WEEK_SHARE = 0.02
-# Set the first season used, because case numbers before COVID-19 testing rules ended in spring 2023 are not comparable (modelling choice).
-OUTBREAK_FIRST_SEASON = 2023
+# 5.3 Prediction of the coming weeks (shared/prediction.py)
+# Set how many weeks are computed; later weeks repeat the last year, because only the usual level of the calendar week is left by then.
+PREDICTION_WEEKS = 104
+# Set how many recent weeks define the trend (modelling choice: one month).
+PREDICTION_TREND_WEEKS = 4
+# Set how much of the weekly trend is left after every further week (0.8 had about the smallest past errors for all three viruses, while a constant trend overshoots).
+PREDICTION_TREND_FADING = 0.8
+# Set the weight of the trend in the first predicted week; it fades in the same way (modelling choice: half trend, half usual level).
+PREDICTION_TREND_WEIGHT = 0.5
+# Set how much of today's distance from the usual level is left after every further week (0.8, 0.9 and 0.95 gave similar past errors).
+PREDICTION_DISTANCE_FADING = 0.9
+# Set the share of past values that lies inside the funnel (modelling choice).
+PREDICTION_COVERAGE = 0.8
+# Set how many past errors are needed to measure the width; for weeks with fewer the funnel keeps its width (modelling choice).
+PREDICTION_MIN_ERRORS = 10
 
 # 5.4 Page layout
 # Set the title in the top left corner of the page.
@@ -171,6 +175,7 @@ WEBSITE_TITLE = "Outbreak Detector Germany"
 WEBSITE_SECTIONS = [
     ["chart", "Wastewater, reported cases and alarm"],
     ["comparison", "Wastewater or reported cases: which alarm comes first?"],
+    ["prediction", "Prediction (range of likely values)"],
     ["sources", "Data sources (official, free to download)"],
 ]
 

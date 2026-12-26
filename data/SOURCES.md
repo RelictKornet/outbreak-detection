@@ -50,4 +50,4 @@ Columns `Meldewoche` (ISO week), `Region`, `Region_Id` (00 = Germany), `Altersgr
 | 2025/26 | week 48/2025 | https://influenza.rki.de/Wochenberichte/2025_2026/2026-13.pdf |
 | 2026/27 | week 50/2026 | RKI weekly report (ARE-Wochenbericht) KW 51/2026 |
 
-Add each new season here and in `config.RKI_FLU_WAVE_START` once RKI has announced its start.
+The first one is `config.OUTBREAK_START_WEEK`, the outbreak evaluated in iteration 2. The others are used for comparison only.

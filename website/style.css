@@ -1,7 +1,7 @@
 /*
-  Style sheet of the flu wave monitor.
-  build_site.py copies this file unchanged to website/public/style.css.
-  Parts: 1. page  2. header, live mark and settings sentence  3. key figures  4. sections  5. chart and legend  6. tables and lists  7. footer
+  Style sheet of the website.
+  build_site.py writes this file into website/public/index.html.
+  Parts: 1. page  2. header, live mark and settings sentence  3. key figures  4. sections  5. chart, hover box and legend  6. tables and lists  7. footer
 */
 
 /* 1. Page: white background, one narrow column, system font. */
@@ -100,7 +100,7 @@ h1 {
 }
 
 .settings {
-  margin-top: 14px;
+  margin-top: 32px;
   padding: 10px 0;
   border-top: 1px solid #e6e6e6;
   border-bottom: 1px solid #e6e6e6;
@@ -152,6 +152,7 @@ h1 {
 
 .settings select,
 .settings input[type="number"],
+.settings input[type="date"],
 .picker summary,
 .settings button {
   margin: 0 2px;
@@ -198,7 +199,7 @@ h1 {
   display: grid;
   grid-template-columns: 1fr 1fr 1.6fr 1fr;
   gap: 12px;
-  margin-top: 20px;
+  margin-top: 28px;
 }
 
 .figure {
@@ -288,11 +289,11 @@ h1 {
 
 /* 4. Sections: each with a plain heading. */
 .section {
-  margin-top: 28px;
+  margin-top: 48px;
 }
 
 .section h2 {
-  margin: 0 0 10px;
+  margin: 0 0 14px;
   font-size: 16px;
   font-weight: 600;
 }
@@ -302,7 +303,7 @@ h1 {
   font-size: 13px;
 }
 
-/* 5. Chart and legend; the colours are the ones set in monitor.js. */
+/* 5. Chart, hover box and legend; the colours are the ones set in monitor.js. */
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -343,12 +344,49 @@ h1 {
 }
 
 .swatch-prediction {
-  background: repeating-linear-gradient(90deg, #666666 0 3px, transparent 3px 6px);
+  height: 14px;
+  background: #b9b9b9;
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
 }
 
 .swatch-baseline {
   height: 14px;
   background: #cfe1f8;
+}
+
+.chart {
+  position: relative;
+  touch-action: pan-y;
+}
+
+.hover-box {
+  position: absolute;
+  top: 28px;
+  padding: 8px 10px;
+  border: 1px solid #d0d0d0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hover-box div {
+  display: flex;
+  align-items: center;
+}
+
+.hover-box i {
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+
+.hover-box b {
+  margin-left: auto;
+  padding-left: 14px;
 }
 
 .chart svg {
@@ -360,7 +398,7 @@ h1 {
 /* 6. Tables and lists. */
 .sources {
   grid-template-columns: repeat(4, 1fr);
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   font-size: 13px;
 }
 
@@ -401,6 +439,21 @@ th {
   white-space: nowrap;
 }
 
+.scroll-table {
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.scroll-table th {
+  position: sticky;
+  top: 0;
+  background: #ffffff;
+}
+
+.matrix .note {
+  white-space: nowrap;
+}
+
 .matrix .chosen {
   background: #eaf2fc;
   font-weight: 600;
@@ -413,11 +466,21 @@ th {
     font-size: 13px;
     white-space: normal;
   }
+
+  .scroll-table th,
+  .scroll-table td {
+    font-size: 12px;
+  }
+
+  .scroll-table .note {
+    display: block;
+    font-size: 10px;
+  }
 }
 
 /* 7. Footer: the imprint in small grey text. */
 footer {
-  margin-top: 36px;
+  margin-top: 56px;
   color: #666666;
   font-size: 13px;
 }

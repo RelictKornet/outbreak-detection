@@ -30,33 +30,35 @@ weeks ± standard error, 2,000 simulated outbreaks per size):
 Thresholds act in steps, so the reached ARL₀ differs slightly (fixed threshold 65.9, jump rule 57.9,
 CUSUM 59.9 weeks).
 
-**Iteration 2.** Three detectors on two signals, each with ARL₀ ≥ 52 weeks and the summer before the
-season as the normal level. The search for the wave starts in the week after that baseline. One function fills the same matrix twice. Season columns: weeks from the
-wave start to the alarm (negative = before it). False alarms: share of following summers with an alarm.
+**Iteration 2.** Three detectors on two signals, each with ARL₀ ≥ 52 weeks. As in iteration 1, every run has normal weeks, then one
+outbreak, and ends with the first alarm. The normal level comes from 14 quiet weeks (2024-W22 to W35), monitoring starts in the week after.
+One function fills the same matrix twice. Delay: weeks from the outbreak start to the first alarm (negative = before it).
+Early alarms: share of runs with an alarm before the outbreak start, which are false alarms in the simulation.
 
-Matrix 1, simulation (median of 2,000 simulated seasons with the noise and wave start of the real one):
+Matrix 1, simulation (median of 2,000 simulated outbreaks with the noise of the real signals):
 
-| Method | Wastewater 2024/25 | Wastewater 2025/26 | False alarms | Cases 2024/25 | Cases 2025/26 | False alarms |
-|---|---|---|---|---|---|---|
-| Fixed threshold | +1 | +1 | 0 % | +1 | 0 | 13 % |
-| Jump rule | +1 | +1 | 0 % | 0 | +1 | 22 % |
-| CUSUM | +1 | +1 | 0 % | +1 | 0 | 13 % |
+| Method | Wastewater delay | Early alarms | Cases delay | Early alarms |
+|---|---|---|---|---|
+| Fixed threshold | +1 | 0 % | +1 | 3 % |
+| Jump rule | +1 | 0 % | 0 | 23 % |
+| CUSUM | +1 | 0 % | +1 | 3 % |
 
-Matrix 2, real data (one season per column, wave start = RKI's official start):
+Matrix 2, real data (one outbreak, official start by RKI: 2024-W51):
 
-| Method | Wastewater 2024/25 | Wastewater 2025/26 | False alarms | Cases 2024/25 | Cases 2025/26 | False alarms |
-|---|---|---|---|---|---|---|
-| Fixed threshold | -2 | 0 | 0 % | -11 | -9 | 100 % |
-| Jump rule | 0 | 0 | 0 % | -10 | -7 | 0 % |
-| CUSUM | -2 | 0 | 0 % | -11 | -9 | 100 % |
+| Method | Wastewater delay | Cases delay |
+|---|---|---|
+| Fixed threshold | -2 | -11 |
+| Jump rule | 0 | -10 |
+| CUSUM | -2 | -11 |
 
 All three detectors look for the same outbreak severity, a doubling of the normal level (`OUTBREAK_SEVERITY` in
 `shared/config.py`), so none reacts to a rise below half of it on the log scale (1.41x). The noise of the wastewater is so
 small that this border, not the false-alarm budget, sets the threshold. The fixed threshold and the CUSUM then give
-the same alarms, and no detector on wastewater gives a false alarm. The choice of the signal matters more than
+the same alarms, and no detector on wastewater gives an early alarm in the simulation. The choice of the signal matters more than
 the choice of the detector. Real alarms come earlier than simulated ones, because real signals
-already rise slowly in autumn, before the official wave start; the simulated wave starts exactly there.
-Two real seasons are too few for a firm conclusion. Current numbers: `iteration_2_wastewater/results/`.
+already rise slowly in autumn, before the official start; the simulated wave starts exactly there.
+One real outbreak is too little for a firm conclusion. Detecting when an outbreak is over, which is needed to monitor several outbreaks
+in a row, is future work. Current numbers: `iteration_2_wastewater/results/`.
 
 The website also estimates reported cases per 100,000 people from wastewater, with a straight line on
 the log scale (`shared/case_estimate.py`). Unreported cases are not included.
@@ -71,7 +73,8 @@ shared/                       code used by all parts
   simulation.py               simulated outbreak-free and outbreak series
   rki_data.py                 loading the RKI files, week labels, publication days
   case_estimate.py            reported cases estimated from wastewater (straight line on log scale)
-  season_monitor.py           the method of iteration 2: baseline, calibration, one season
+  prediction.py               prediction of the next weeks with its uncertainty (website)
+  signal_monitor.py           the method of iteration 2: baseline, calibration, weeks to monitor; combined viruses
 iteration_1_simulation/
   fair_comparison_demo.py     prints the delay table above
 iteration_2_wastewater/
@@ -81,7 +84,7 @@ website/
   build_site.py               writes website/public/: the page, its settings sentence and the weekly data
   monitor.js                  runs the method in the browser with the visitor's settings
   template.html, style.css    page frame and style
-  sections/                   one file per page section (chart, comparison, sources)
+  sections/                   one file per page section (chart, comparison, prediction, sources)
   tum-logo.svg                logo in the header
   public/                     the built website (generated, not edited by hand)
 data/
@@ -109,18 +112,20 @@ python3 website/build_site.py                       # then open website/public/i
 ## Website
 
 https://outbreak-detector.live shows four key figures (reported cases now, estimated from wastewater;
-days since the newest RKI data; outbreak status: normal situation, upcoming outbreak or current outbreak; level now) and one chart of the chosen year: virus in wastewater on the
+days since the newest RKI data; outbreak status: normal situation, upcoming outbreak or current outbreak; level now; they follow only the chosen viruses and otherwise use the evaluated settings) and one chart of a freely chosen date range: virus in wastewater on the
 left axis, reported cases on the right axis, the alarm threshold, the alarm, the outbreak and
-a prediction to 31 December. One sentence at the top holds the settings: the viruses (flu, RSV,
-SARS-CoV-2, alone or combined), the year, the signal of the alarm (wastewater or reported cases), the detector,
-the outbreak severity (the multiple of the normal level that counts as an outbreak), the false-alarm budget and the weeks of the trend. The alarm knows only the past; the
-actual outbreak is found afterwards in the reported cases with all available data. Both depend on the severity. The page opens with the settings
+a prediction as an area that widens with its uncertainty, as far ahead as the date range goes. The numbers of a week appear when the pointer is on it.
+Below are the comparison of all methods for the same date range and the prediction as a table: the likely range of every week and whether it reaches the alarm threshold and the outbreak. One sentence above the chart holds the settings: the viruses (flu, RSV,
+SARS-CoV-2, alone or combined), the date range, the signal of the alarm (wastewater or reported cases), the detector,
+the outbreak severity (the multiple of the normal level that counts as an outbreak) and the false-alarm budget. On the website, the quietest 14 weeks in a row of the date range are its one baseline, and the detector starts again after every alarm once the signal was
+back to normal for four weeks. The actual outbreak is found in the reported cases of the range: they reach the severity times their normal level (the mean of all weeks with at most the average number of cases). The page opens with the settings
 evaluated in iteration 2.
 
-The method runs in the browser (`website/monitor.js`), as a line-by-line mirror of
-`shared/season_monitor.py`; `tests/test_website_monitor.py` checks that both give the same alarms and
-predictions. The prediction to 31 December averages, on the log scale, the trend of the last weeks and
-the change earlier years showed over the same calendar weeks. It is a rough guide, not a forecast.
+The method runs in the browser (`website/monitor.js`), with the noise, the calibration and the detectors of
+iteration 2; `tests/test_website_monitor.py` repeats every step in Python and checks that both give the same alarms.
+The prediction (`shared/prediction.py`) starts with the trend of the last weeks and moves to the
+usual level of the calendar week in earlier years. The width of the area is how wrong the same prediction was in
+the past: about 80 % of the past values lay inside. It rests on few years and is a rough guide, not a forecast.
 
 Defaults and choices of the settings, and which sections are shown or folded, are set in
 `shared/config.py`, part 5. To look at the website locally: `python3 website/build_site.py`, then open

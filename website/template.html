@@ -6,7 +6,7 @@
   website/public/index.html.
   monitor.js then computes the alarm for the chosen settings and fills every element
   with an id or a data-field attribute.
-  Parts: 1. header with live mark  2. settings sentence  3. key figures  4. sections  5. footer with imprint
+  Parts: 1. header with live mark  2. key figures  3. settings sentence  4. sections  5. footer with imprint
 -->
 <html lang="en">
 <head>
@@ -33,10 +33,7 @@
       <a class="tum" href="https://www.tum.de/">Developed at <img src="tum-logo.svg" alt="Technical University of Munich (TUM)"></a>
     </header>
 
-    <!-- 2. Settings: one sentence with drop-down lists, defaults from shared/config.py. -->
-{{SETTINGS}}
-
-    <!-- 3. Four key figures in one line, filled by monitor.js. -->
+    <!-- 2. Four key figures in one line, filled by monitor.js. -->
     <noscript><p class="custom-note">This page computes the alarm in your browser and needs JavaScript.</p></noscript>
     <div class="figures">
       <div class="figure"><p class="figure-label" data-field="cases_label"></p><p class="figure-value" data-field="cases_value"></p></div>
@@ -44,6 +41,9 @@
       <div class="figure" id="status-figure"><p class="figure-label" data-field="status_label"></p><p class="figure-value" data-field="status_value"></p></div>
       <div class="figure"><p class="figure-label" data-field="level_label"></p><p class="figure-value" data-field="level_now"></p></div>
     </div>
+
+    <!-- 3. Settings: one sentence with drop-down lists, defaults from shared/config.py. -->
+{{SETTINGS}}
     <p class="custom-note" id="custom-note" hidden>Custom settings: these differ from the settings evaluated in the project. Use “reset” to return to them.</p>
 
     <!-- 4. Sections, as listed in shared/config.py. -->

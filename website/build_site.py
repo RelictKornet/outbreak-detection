@@ -5,7 +5,7 @@
 #   Writes the website to website/public/: the page with its settings
 #   sentence, and inside it the weekly wastewater data of every virus and the settings
 #   of shared/config.py. In the browser, website/monitor.js runs the method
-#   of iteration 2 (shared/season_monitor.py) on these data with the settings the
+#   of iteration 2 (shared/signal_monitor.py) on these data with the settings the
 #   visitor chooses; it opens with the defaults from shared/config.py.
 #
 # Agenda:
@@ -25,6 +25,8 @@
 # 1. Settings and shared code
 # -----------------------------------------------------------------------------
 
+# Import date and timedelta to find the first day the page shows.
+from datetime import date, timedelta
 # Import json to write the data into the page.
 import json
 # Import shutil to copy the files that need no changes.
@@ -44,11 +46,13 @@ from shared import config
 # Import the estimate of reported cases from wastewater.
 from shared.case_estimate import estimate_cases_per_100k, fit_cases_from_wastewater, join_wastewater_and_cases
 # Import the detectors of iteration 2, which are the methods a visitor can choose.
-from shared.detectors import SEASON_DETECTORS
+from shared.detectors import SIGNAL_DETECTORS
+# Import the prediction of the coming weeks with its uncertainty.
+from shared.prediction import prediction_funnel
 # Import the functions that load the wastewater curve and the reported cases.
 from shared.rki_data import load_cases_weekly, load_wastewater_weekly
-# Import the functions that add up cases and compute the normal number of cases.
-from shared.season_monitor import combine_cases, normal_case_level
+# Import the functions that add up cases and combine wastewater curves.
+from shared.signal_monitor import combine_cases, combine_viruses
 
 # List the files copied unchanged into the website folder (style.css and monitor.js are written into the page itself).
 FILES_TO_COPY = ["tum-logo.svg"]
@@ -96,32 +100,58 @@ def case_rows(virus, first_label):
     return rows
 
 
-# Define a function that computes the normal number of cases per week, for every selection of viruses a visitor can tick.
-def normal_case_levels():
-    """Return a dict from the ticked viruses (joined with commas) to their normal number of cases per week."""
+# Define a function that lists every selection of viruses a visitor can tick.
+def virus_selections():
+    """Return a list of tuples of virus names, in the order of the page: every virus alone, every pair, and so on."""
     # List the names of the viruses in the order of the page.
     names = [row[0] for row in config.WEBSITE_VIRUSES]
-    # Start an empty dict for the levels.
-    levels = {}
+    # Start an empty list.
+    selections = []
     # Go through the possible numbers of ticked viruses.
     for n_ticked in range(1, len(names) + 1):
-        # Go through every selection of this size.
-        for selection in combinations(names, n_ticked):
-            # Add up the reported cases of the selection.
-            case_table = combine_cases([load_cases_weekly(config.CASE_FILE_OF_VIRUS[name]) for name in selection])
-            # Store the normal number of cases of this selection.
-            levels[",".join(selection)] = normal_case_level(case_table)
-    # Return the levels.
-    return levels
+        # Add every selection of this size.
+        selections.extend(combinations(names, n_ticked))
+    # Return the selections.
+    return selections
+
+
+# Define a function that adds up the reported cases per 100,000 people of several viruses for the prediction.
+def cases_for_prediction(selection):
+    """Take a tuple of virus names; return one weekly table with week_end and value, from config.CASE_FIT_FIRST_WEEK on."""
+    # Add up the cases per 100,000 people.
+    cases = combine_cases([load_cases_weekly(config.CASE_FILE_OF_VIRUS[name], "Inzidenz") for name in selection])
+    # Keep comparable weeks, and leave out weeks without cases, because log10(0) does not exist.
+    cases = cases[(cases["week_label"] >= config.CASE_FIT_FIRST_WEEK) & (cases["value"] > 0)].reset_index(drop=True)
+    # Move every week from its Sunday to its Wednesday, where the chart draws it.
+    cases["week_end"] = [week_end - timedelta(days=4) for week_end in cases["week_end"]]
+    # Return the table.
+    return cases
+
+
+# Define a function that predicts the coming weeks for every selection of viruses.
+def predictions():
+    """Return a dict from the ticked viruses (joined with commas) to the funnels of their wastewater and their reported cases."""
+    # Start an empty dict for the funnels.
+    funnels = {}
+    # Go through the selections.
+    for selection in virus_selections():
+        # Combine the wastewater curves of the selection into one.
+        wastewater = combine_viruses([load_wastewater_weekly(name) for name in selection])
+        # Store both funnels.
+        funnels[",".join(selection)] = {"wastewater": prediction_funnel(wastewater), "cases": prediction_funnel(cases_for_prediction(selection))}
+    # Return the funnels.
+    return funnels
 
 
 # Define a function that collects the data and settings the browser needs.
 def website_data():
     """Return a dict with the defaults, the fixed values of the method, and the weekly data and estimated reported cases of every virus."""
     # Start with the default of every setting; the ones of the method are taken from iteration 2.
-    defaults = {"virus": config.CASE_STUDY_VIRUS, "signal": config.WEBSITE_SIGNALS[0], "method": config.WEBSITE_DEFAULT_METHOD, "arl0_weeks": config.ARL0_TARGET_WEEKS, "false_alarm_number": config.ARL0_TARGET_WEEKS // config.WEEKS_PER_YEAR, "false_alarm_unit": "year", "severity": config.OUTBREAK_SEVERITY, "baseline_first_week": config.BASELINE_FIRST_WEEK, "baseline_last_week": config.BASELINE_LAST_WEEK, "trend_weeks_used": config.WEBSITE_TREND_WEEKS_USED}
+    defaults = {"virus": config.CASE_STUDY_VIRUS, "signal": config.WEBSITE_SIGNALS[0], "method": config.WEBSITE_DEFAULT_METHOD, "arl0_weeks": config.ARL0_TARGET_WEEKS, "false_alarm_number": config.ARL0_TARGET_WEEKS // config.WEEKS_PER_YEAR, "false_alarm_unit": "year", "severity": config.OUTBREAK_SEVERITY}
+    # Count the baseline weeks of iteration 2; the website takes the same number, but the quietest ones of the date range.
+    baseline_weeks = config.BASELINE_WEEKS
     # Store the fixed values of the method that the visitor does not change.
-    fixed = {"first_outbreak_season": config.OUTBREAK_FIRST_SEASON, "signals": config.WEBSITE_SIGNALS, "min_baseline_weeks": config.WEBSITE_MIN_BASELINE_WEEKS, "random_seed": config.RANDOM_SEED, "n_calibration_series": config.N_CALIBRATION_SERIES, "calibration_series_weeks": config.CALIBRATION_SERIES_WEEKS, "n_bisection_steps": config.N_BISECTION_STEPS, "max_cusum_threshold": config.MAX_CUSUM_THRESHOLD, "weeks_per_year": config.WEEKS_PER_YEAR, "max_false_alarm_years": config.WEBSITE_MAX_FALSE_ALARM_YEARS}
+    fixed = {"signals": config.WEBSITE_SIGNALS, "baseline_weeks": baseline_weeks, "shortest_range_days": 7 * (baseline_weeks - 1), "quiet_weeks": config.WEBSITE_QUIET_WEEKS, "longest_prediction_years": config.WEBSITE_LONGEST_PREDICTION_YEARS, "random_seed": config.RANDOM_SEED, "n_calibration_series": config.N_CALIBRATION_SERIES, "calibration_series_weeks": config.CALIBRATION_SERIES_WEEKS, "n_bisection_steps": config.N_BISECTION_STEPS, "max_cusum_threshold": config.MAX_CUSUM_THRESHOLD, "weeks_per_year": config.WEEKS_PER_YEAR, "max_false_alarm_years": config.WEBSITE_MAX_FALSE_ALARM_YEARS}
     # Start an empty dict for the viruses.
     viruses = {}
     # Go through the viruses a visitor can choose.
@@ -136,12 +166,16 @@ def website_data():
         cases = case_rows(virus, weeks[0][1][:4] + "-W01")
         # Find the day on which the newest reported cases were published.
         cases_published = str(load_cases_weekly(config.CASE_FILE_OF_VIRUS[virus])["published"].iloc[-1])
-        # Store the short name, the weekly data, the estimate, the reported cases, their publication day and the fitted line, with which monitor.js predicts them.
-        viruses[virus] = {"short_name": short_name, "weeks": weeks, "cases_per_100k": cases_per_100k, "cases": cases, "cases_published": cases_published, "case_fit": {"intercept": fit["intercept"], "slope": fit["slope"]}}
-    # Find the calendar year of the newest influenza week, which the page shows first.
-    defaults["year"] = int(viruses[config.CASE_STUDY_VIRUS]["weeks"][-1][1][:4])
+        # Store the short name, the weekly data, the estimate, the reported cases and their publication day.
+        viruses[virus] = {"short_name": short_name, "weeks": weeks, "cases_per_100k": cases_per_100k, "cases": cases, "cases_published": cases_published}
+    # Read the newest influenza week.
+    newest_day = date.fromisoformat(viruses[config.CASE_STUDY_VIRUS]["weeks"][-1][1])
+    # Show the last 12 months first.
+    defaults["from"] = str(newest_day - timedelta(days=7 * config.WEEKS_PER_YEAR))
+    # Add the predicted weeks shown at first.
+    defaults["to"] = str(newest_day + timedelta(days=7 * config.WEBSITE_DEFAULT_PREDICTION_WEEKS))
     # Return everything in one dict.
-    return {"defaults": defaults, "fixed": fixed, "viruses": viruses, "normal_case_levels": normal_case_levels()}
+    return {"defaults": defaults, "fixed": fixed, "viruses": viruses, "predictions": predictions()}
 
 
 # -----------------------------------------------------------------------------
@@ -180,6 +214,13 @@ def number_field(name, limits, step, default):
     return f'<input type="number" name="{name}" min="{limits[0]}" max="{limits[1]}" step="{step}" value="{default:g}">'
 
 
+# Define a function that writes one field for choosing a date.
+def date_field(name, default, label):
+    """Take the setting name, its default day and a description for screen readers; return the HTML of an <input>."""
+    # Return the field; monitor.js sets the first and the last day with data.
+    return f'<input type="date" name="{name}" value="{default}" aria-label="{label}" required>'
+
+
 # Define a function that writes the settings as one sentence with drop-down lists and number fields inside.
 def settings_sentence(data):
     """Take the data of the page; return the HTML of the settings sentence, built from the choices and defaults in shared/config.py."""
@@ -197,26 +238,14 @@ def settings_sentence(data):
             virus_boxes.append(f'<label><input type="checkbox" name="virus" value="{virus}">{short_name}</label>')
     # Find the short name of the default virus, shown before monitor.js names the ticked ones.
     default_name = dict(config.WEBSITE_VIRUSES)[config.CASE_STUDY_VIRUS]
-    # Start with the year the page shows first.
-    newest_year = data["defaults"]["year"]
-    # Start the search for the first year with that year.
-    first_year = newest_year
-    # Go through the viruses.
-    for virus in data["viruses"]:
-        # Keep the earliest year with wastewater data of any virus.
-        first_year = min(first_year, int(data["viruses"][virus]["weeks"][0][1][:4]))
-    # List the years, newest first; monitor.js switches off the years without data for the ticked viruses.
-    years = list(range(newest_year, first_year - 1, -1))
     # List the names of the methods.
-    methods = list(SEASON_DETECTORS)
+    methods = list(SIGNAL_DETECTORS)
     # Start an empty list for the parts of the sentence.
     parts = []
     # Add the viruses as a drop-down of tick boxes; the summary shows the ticked ones.
     parts.append(f'Show me <details class="picker" id="virus-picker"><summary title="Viruses measured in wastewater; tick several to combine them" id="virus-summary">{default_name}</summary><div class="picker-menu">' + "".join(virus_boxes) + "</div></details>")
-    # Write the weeks of the trend used by the prediction; monitor.js hides this part for earlier years, which have no prediction.
-    trend_setting = f'<span id="trend-setting"> (with a prediction from the last {number_field("trend_weeks_used", config.WEBSITE_TREND_WEEKS_LIMITS, 1, config.WEBSITE_TREND_WEEKS_USED)} weeks)</span>'
-    # Add the calendar year and the trend.
-    parts.append(f'in {choice_list("year", years, newest_year, years)}{trend_setting},')
+    # Add the date range; days after the newest data show the prediction.
+    parts.append(f'from {date_field("from", data["defaults"]["from"], "First day")} to {date_field("to", data["defaults"]["to"], "Last day")},')
     # Add the outbreak severity, the one number that both the actual outbreak and the alarm of every method depend on.
     parts.append(f'where an outbreak is a rise to {number_field("severity", config.WEBSITE_SEVERITY_LIMITS, 0.1, config.OUTBREAK_SEVERITY)}× the normal level.')
     # Start an empty list for the signal names in lower case, as they appear in the sentence.
@@ -232,7 +261,7 @@ def settings_sentence(data):
     # Add the false-alarm budget as a number and a unit.
     parts.append(f'with at most one false alarm in {number_field("false_alarm_number", [1, config.WEBSITE_MAX_FALSE_ALARM_YEARS], 1, data["defaults"]["false_alarm_number"])}{choice_list("false_alarm_unit", ["year", "month"], "year", ["year", "month"])}.')
     # Add the button that restores the defaults.
-    parts.append('<button type="reset" title="Back to the settings of the evaluated method">reset</button>')
+    parts.append('<button type="reset" title="Back to the last 12 months, the prediction and the settings of the evaluated method">reset</button>')
     # Join the parts into one form.
     return '<form class="settings" id="settings">\n' + "\n".join(parts) + "\n</form>"
 
@@ -261,8 +290,8 @@ def build_sections():
     for file_name, heading in config.WEBSITE_SECTIONS:
         # Read the section's HTML.
         body = Path("website/sections", file_name + ".html").read_text(encoding="utf-8")
-        # Wrap the section in a block with its heading.
-        sections.append(f'<section class="section">\n<h2>{heading}</h2>\n{body}</section>')
+        # Wrap the section in a block with its heading and its name, so monitor.js can hide it.
+        sections.append(f'<section class="section" id="{file_name}-section">\n<h2>{heading}</h2>\n{body}</section>')
     # Join the sections into one block of HTML.
     return "\n".join(sections)
 
