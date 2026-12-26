@@ -2,11 +2,11 @@
 <!--
   Website template: outbreak detector
   build_site.py fills in every placeholder in double curly brackets (style, script,
-  title, settings bar, sections, data, names) and writes the result to
+  title, settings sentence, sections, data, names) and writes the result to
   website/public/index.html.
   monitor.js then computes the alarm for the chosen settings and fills every element
   with an id or a data-field attribute.
-  Parts: 1. header with live mark  2. settings bar  3. key figures  4. sections  5. footer with imprint
+  Parts: 1. header with live mark  2. settings sentence  3. key figures  4. sections  5. footer with imprint
 -->
 <html lang="en">
 <head>
@@ -33,20 +33,20 @@
       <a class="tum" href="https://www.tum.de/">Developed at <img src="tum-logo.svg" alt="Technical University of Munich (TUM)"></a>
     </header>
 
-    <!-- 2. Settings bar: one line, defaults from shared/config.py. -->
+    <!-- 2. Settings: one sentence with drop-down lists, defaults from shared/config.py. -->
 {{SETTINGS}}
 
-    <!-- 3. Four key figures in one line, filled by monitor.js (the update day by build_site.py). -->
+    <!-- 3. Four key figures in one line, filled by monitor.js. -->
     <noscript><p class="custom-note">This page computes the alarm in your browser and needs JavaScript.</p></noscript>
     <div class="figures">
-      <div class="figure"><p class="figure-label" data-field="cases_label"></p><p class="figure-value" data-field="cases_value"></p><p class="figure-note">estimated from the newest wastewater; last reported to the RKI: <span data-field="cases_reported"></span></p></div>
-      <div class="figure"><p class="figure-label">Website updated</p><p class="figure-value">{{UPDATED_DAY}}</p><p class="figure-note">{{UPDATED_YEAR}}, with RKI data of<br><span data-field="dates_note"></span></p></div>
-      <div class="figure" id="alarm-figure"><p class="figure-label" data-field="alarm_label"></p><p class="figure-value" data-field="alarm_value"></p><p class="figure-note" data-field="alarm_note"></p></div>
-      <div class="figure"><p class="figure-label">Virus level now</p><p class="figure-value" data-field="level_now"></p><p class="figure-note" data-field="level_note"></p></div>
+      <div class="figure"><p class="figure-label" data-field="cases_label"></p><p class="figure-value" data-field="cases_value"></p></div>
+      <div class="figure"><p class="figure-label">Data updated</p><p class="figure-value" data-field="updated_value"></p></div>
+      <div class="figure" id="status-figure"><p class="figure-label" data-field="status_label"></p><p class="figure-value" data-field="status_value"></p></div>
+      <div class="figure"><p class="figure-label" data-field="level_label"></p><p class="figure-value" data-field="level_now"></p></div>
     </div>
     <p class="custom-note" id="custom-note" hidden>Custom settings: these differ from the settings evaluated in the project. Use “reset” to return to them.</p>
 
-    <!-- 4. Sections, each shown or as a dropdown, as set in shared/config.py. -->
+    <!-- 4. Sections, as listed in shared/config.py. -->
 {{SECTIONS}}
 
     <!-- 5. Footer: the imprint, shown in full. -->

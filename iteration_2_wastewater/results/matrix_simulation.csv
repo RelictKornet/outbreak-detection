@@ -1,4 +1,4 @@
 Method,Wastewater 2024/25,Wastewater 2025/26,Wastewater false alarms,Reported cases 2024/25,Reported cases 2025/26,Reported cases false alarms
-Fixed threshold,+0,+0,30 %,+0,+1,29 %
-Jump rule,+0,+0,28 %,+0,+2,28 %
-CUSUM,+1,+1,0 %,+1,+1,16 %
+Fixed threshold,+1,+1,0 %,+1,+0,13 %
+Jump rule,+1,+1,0 %,+0,+1,22 %
+CUSUM,+1,+1,0 %,+1,+0,13 %

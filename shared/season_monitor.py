@@ -5,7 +5,7 @@
 #   Holds the method of iteration 2, which the website uses as well: fit the
 #   outbreak-free level and noise from the summer before a season, calibrate the
 #   chosen detector (fixed threshold, jump rule or CUSUM) to the false-alarm
-#   budget, and run it week by week from week 40.
+#   budget, and run it week by week from the week after the baseline.
 #
 # Agenda:
 #   1. Imports
@@ -15,6 +15,7 @@
 #   5. Running one season
 #   6. Predicting the rest of the calendar year (website)
 #   7. Combining several viruses (website)
+#   8. Finding the actual outbreak in the reported cases (website)
 #
 # How to use:
 #   monitor = run_season(signal_table, 2026, make_calibration_series(rng), "CUSUM")
@@ -60,12 +61,12 @@ def rows_between(signal_table, first_label, last_label):
 
 # Define a function that finds the season a week belongs to.
 def season_of_week(week_label):
-    """Take an ISO week label; return the start year of its season (seasons run from week 40 to week 39)."""
+    """Take an ISO week label; return the start year of its season (seasons start in the week after the baseline)."""
     # Read the year from the label.
     year = int(week_label[:4])
     # Read the week number from the label.
     week = int(week_label[6:])
-    # Weeks from week 40 on belong to the season that starts in the same year.
+    # Weeks after the baseline belong to the season that starts in the same year.
     if week >= config.SEASON_FIRST_WEEK:
         # Return the same year.
         return year
@@ -118,17 +119,23 @@ def run_season(signal_table, season_year, normal_series_list, detector_name):
     baseline_mean, noise_sd = fit_baseline(signal_table, season_year)
     # Take the detector with this name.
     detector = SEASON_DETECTORS[detector_name]
-    # Express the doubling the CUSUM looks for in noise standard deviations; the other detectors do not use it.
-    settings = {"shift_sd": np.log10(config.CUSUM_OUTBREAK_FACTOR) / noise_sd}
-    # Find the smallest threshold that gives the target ARL0 on outbreak-free data; for very large shifts the CUSUM reaches it even with threshold 0.
-    threshold, arl0_weeks = calibrate_threshold(detector, settings, normal_series_list, config.ARL0_TARGET_WEEKS, 0.0, config.MAX_CUSUM_THRESHOLD, False, config.N_BISECTION_STEPS)
-    # Take the season's weeks from week 40 of the start year to week 39 of the next year.
+    # Express the outbreak severity in noise standard deviations.
+    settings = {"shift_sd": np.log10(config.OUTBREAK_SEVERITY) / noise_sd}
+    # Require a rise of at least half the severity (on the log scale), because smaller values fit the normal level better than an outbreak of this severity.
+    lowest_threshold = settings["shift_sd"] / 2
+    # The CUSUM already subtracts half the severity from every week.
+    if detector_name == "CUSUM":
+        # Start its threshold at zero, so it has the same requirement and does not count it twice.
+        lowest_threshold = 0.0
+    # Find the smallest threshold that gives the target ARL0 on outbreak-free data, starting at the lowest threshold the severity allows.
+    threshold, arl0_weeks = calibrate_threshold(detector, settings, normal_series_list, config.ARL0_TARGET_WEEKS, lowest_threshold, config.MAX_CUSUM_THRESHOLD, False, config.N_BISECTION_STEPS)
+    # Take the season's weeks from the week after the baseline to the last baseline week of the next year.
     season = rows_between(signal_table, f"{season_year}-W{config.SEASON_FIRST_WEEK:02d}", f"{season_year + 1}-W{config.SEASON_FIRST_WEEK - 1:02d}")
     # Standardise each week: how many noise standard deviations it lies above the summer level.
     season["z"] = (season["log_value"] - baseline_mean) / noise_sd
     # Express each week as "times the summer level", which is easier to read.
     season["times_summer_level"] = 10 ** (season["log_value"] - baseline_mean)
-    # Run the detector from week 40 with the frozen threshold.
+    # Run the detector from the first week of the season with the frozen threshold.
     alarm_index = detector(season["z"].tolist(), threshold, settings)
     # Collect everything in one dict.
     monitor = {}
@@ -245,3 +252,43 @@ def combine_viruses(tables):
     combined["value"] = 10 ** (combined["log_sum"] / len(tables))
     # Return the table without the helper column, oldest week first.
     return combined.drop(columns="log_sum").sort_values("week_label").reset_index(drop=True)
+
+
+# Define a function that adds up the reported cases of several viruses.
+def combine_cases(tables):
+    """Take a list of weekly case tables (week_label, week_end, value); return one table with the weeks all of them have and the sum of their cases as value."""
+    # Start with the weeks and cases of the first virus.
+    combined = tables[0][["week_label", "week_end", "value"]].copy()
+    # Go through the other viruses.
+    for table in tables[1:]:
+        # Keep only the weeks this virus has too, with its cases in a second column.
+        combined = combined.merge(table[["week_label", "value"]], on="week_label", suffixes=("", "_other"))
+        # Add its cases.
+        combined["value"] = combined["value"] + combined["value_other"]
+        # Drop the second column again.
+        combined = combined.drop(columns="value_other")
+    # Return the table.
+    return combined
+
+
+# -----------------------------------------------------------------------------
+# 8. Finding the actual outbreak in the reported cases (website)
+# -----------------------------------------------------------------------------
+
+# Define a function that computes the normal number of cases per week from the quiet weeks of all finished seasons.
+def normal_case_level(case_table):
+    """Take a weekly case table; return the mean number of cases of all quiet weeks (each under 2 % of its season's cases) of every finished season."""
+    # Start an empty list for the cases of the quiet weeks.
+    quiet_cases = []
+    # Start with the first comparable season.
+    season_year = config.OUTBREAK_FIRST_SEASON
+    # Go on as long as the season is finished, which means its last week is in the table.
+    while case_table["week_label"].max() >= f"{season_year + 1}-W{config.BASELINE_LAST_WEEK:02d}":
+        # Take the cases of this season.
+        cases = rows_between(case_table, f"{season_year}-W{config.SEASON_FIRST_WEEK:02d}", f"{season_year + 1}-W{config.BASELINE_LAST_WEEK:02d}")["value"]
+        # Keep the weeks that hold less than 2 % of all cases of the season.
+        quiet_cases.extend(cases[cases < config.OUTBREAK_QUIET_WEEK_SHARE * cases.sum()].tolist())
+        # Go to the next season.
+        season_year = season_year + 1
+    # Return the mean.
+    return float(np.mean(quiet_cases))

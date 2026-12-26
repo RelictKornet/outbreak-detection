@@ -24,8 +24,8 @@
 
 # Set the false-alarm budget: on average one false alarm per 52 weeks, so about one per year (plan).
 ARL0_TARGET_WEEKS = 52
-# Set the outbreak size every CUSUM is tuned for: a doubling of the normal level (modelling choice).
-CUSUM_OUTBREAK_FACTOR = 2.0
+# Set the outbreak severity: the multiple of the normal level that counts as an outbreak and that every method should detect, a doubling (modelling choice).
+OUTBREAK_SEVERITY = 2.0
 # Set the seed of the random number generator so every run gives the same numbers (modelling choice).
 RANDOM_SEED = 42
 # Set how many outbreak-free series are used to calibrate each threshold (modelling choice).
@@ -100,14 +100,16 @@ CASE_STUDY_VIRUS = "Influenza A+B"
 BASELINE_FIRST_WEEK = 22
 # Set the last calendar week of the summer baseline (modelling choice).
 BASELINE_LAST_WEEK = 35
-# Set the calendar week in which every season starts, as in RKI reports (RKI).
-SEASON_FIRST_WEEK = 40
+# Start every season in the week after the baseline, so no separate start week has to be chosen and the search for the outbreak begins as early as possible.
+SEASON_FIRST_WEEK = BASELINE_LAST_WEEK + 1
 # Store RKI's official start week of each flu wave, from RKI's end-of-season weekly reports; 2023/24 is left out, because AMELAG has no flu data for the summer before it.
 RKI_FLU_WAVE_START = {}
 # Season 2024/25: wave from week 51/2024 to week 14/2025 (RKI influenza weekly report KW 20/2025; first announced as week 1/2025).
 RKI_FLU_WAVE_START[2024] = "2024-W51"
 # Season 2025/26: wave from week 48/2025 to week 10/2026 (RKI influenza weekly report KW 13/2026).
 RKI_FLU_WAVE_START[2025] = "2025-W48"
+# Season 2026/27: wave from week 50/2026 (RKI weekly report KW 51/2026).
+RKI_FLU_WAVE_START[2026] = "2026-W50"
 # Set how much a simulated flu wave grows per week, for both signals (modelling choice: in the six weeks after both RKI wave starts, wastewater grew 1.3x-1.4x and cases 1.4x-1.5x per week).
 WAVE_WEEKLY_GROWTH = 1.4
 # Store which case file belongs to which wastewater virus type (RKI).
@@ -129,48 +131,50 @@ CASE_FIT_FIRST_WEEK = "2023-W40"
 # 5.1 Where the website is written and when data come
 # Set the folder the website is written to; its content is published as it is.
 WEBSITE_FOLDER = "website/public"
-# Set how many days after a release the next one is expected (RKI publishes wastewater and reported cases weekly).
-DAYS_BETWEEN_RELEASES = 7
 
-# 5.2 Settings bar on the website (one line at the top; visitors change these values in the browser)
+# 5.2 Settings on the website (one sentence at the top; visitors change these values in the browser)
 # The default of every setting is the value used in iteration 2 above, so the website opens with the evaluated method.
 # Set the viruses a visitor can tick, alone or combined: [AMELAG column typ, short name on the page] (RKI AMELAG).
 WEBSITE_VIRUSES = [
-    ["Influenza A+B", "Flu"],
+    ["Influenza A+B", "flu"],
     ["RSV A+B", "RSV"],
     ["SARS-CoV-2", "COVID-19"],
 ]
 # Set the method the website opens with, a name from SEASON_DETECTORS in shared/detectors.py (no false alarms on wastewater in iteration 2).
 WEBSITE_DEFAULT_METHOD = "CUSUM"
-# Set the choices for the false-alarm budget in weeks (default ARL0_TARGET_WEEKS).
-WEBSITE_ARL0_CHOICES = [13, 26, 52, 104, 156]
-# Set the choices for the rise the CUSUM is tuned for (default CUSUM_OUTBREAK_FACTOR).
-WEBSITE_OUTBREAK_FACTOR_CHOICES = [1.25, 1.5, 2.0, 3.0, 4.0]
-# Set the choices for the first summer baseline week (default BASELINE_FIRST_WEEK).
-WEBSITE_BASELINE_FIRST_WEEK_CHOICES = list(range(18, 31))
-# Set the choices for the last summer baseline week (default BASELINE_LAST_WEEK).
-WEBSITE_BASELINE_LAST_WEEK_CHOICES = list(range(30, 39))
+# List the signals the alarm can use, with the names of iteration 2; the page opens with the first one.
+WEBSITE_SIGNALS = ["Wastewater", "Reported cases"]
+# Set the longest false-alarm budget a visitor can type, in years (modelling choice: the simulated series are 1,000 weeks long, so much longer budgets cannot be measured).
+WEBSITE_MAX_FALSE_ALARM_YEARS = 5
+# Set the weeks of a year, to turn a budget typed in years or months into weeks.
+WEEKS_PER_YEAR = 52
+# Set the smallest and the largest outbreak severity a visitor can type, as a multiple of the baseline (default OUTBREAK_SEVERITY; 1.1 is the smallest outbreak of iteration 1).
+WEBSITE_SEVERITY_LIMITS = [1.1, 50]
 # Set the default number of recent weeks whose trend enters the prediction to 31 December (modelling choice: one month).
 WEBSITE_TREND_WEEKS_USED = 4
-# Set the choices for the weeks of the trend.
-WEBSITE_TREND_WEEKS_USED_CHOICES = [2, 3, 4, 5, 6, 8]
-# Set the fewest summer weeks with data a season needs to be shown (modelling choice: RSV data start in autumn 2024).
+# Set the smallest and the largest number of trend weeks a visitor can type (a trend needs two weeks).
+WEBSITE_TREND_WEEKS_LIMITS = [2, 52]
+# Set the fewest baseline weeks with data a season needs to be shown (modelling choice: RSV data start in autumn 2024).
 WEBSITE_MIN_BASELINE_WEEKS = 6
 
-# 5.3 Page layout
+# 5.3 Actual outbreak in the reported cases (found afterwards with all available data; an outbreak week has at least OUTBREAK_SEVERITY times the normal number of cases)
+# Set the share of a season's cases below which a week counts as quiet; the quiet weeks give the normal number of cases (US health authority CDC: under 2 % of the season's positive flu tests).
+OUTBREAK_QUIET_WEEK_SHARE = 0.02
+# Set the first season used, because case numbers before COVID-19 testing rules ended in spring 2023 are not comparable (modelling choice).
+OUTBREAK_FIRST_SEASON = 2023
+
+# 5.4 Page layout
 # Set the title in the top left corner of the page.
-WEBSITE_TITLE = "Outbreak detector Germany"
+WEBSITE_TITLE = "Outbreak Detector Germany"
 # List the sections below the status line, in the order they appear.
-# Each entry: [file in website/sections/ without .html, heading on the page, "shown" = always visible, "dropdown" = folded until clicked].
-# Delete an entry to remove its section; move an entry to change the order.
+# Each entry: [file in website/sections/ without .html, heading on the page].
 WEBSITE_SECTIONS = [
-    ["chart", "January to December", "shown"],
-    ["track_record", "Track record", "shown"],
-    ["sources", "Data sources (official, free to download)", "dropdown"],
-    ["method", "How the alarm and the prediction work", "dropdown"],
+    ["chart", "Wastewater, reported cases and alarm"],
+    ["comparison", "Wastewater or reported cases: which alarm comes first?"],
+    ["sources", "Data sources (official, free to download)"],
 ]
 
-# 5.4 People named in the imprint
+# 5.5 People named in the imprint
 # Set the student who built the project.
 WEBSITE_STUDENT = "Jonas Schmidt"
 # Set the supervisor.

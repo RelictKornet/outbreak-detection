@@ -201,7 +201,7 @@ if __name__ == "__main__":
     # 6.1 Calibrate every detector and get the weeks of every signal and season.
     # Simulate the outbreak-free series for calibration once, so every detector is calibrated on the same data.
     normal_series_list = make_calibration_series(rng)
-    # Store the position of the official wave start in each season (0 = week 40).
+    # Store the position of the official wave start in each season (0 = first week after the baseline).
     start_indexes = {}
     # Store the calibrations.
     calibrations = {}

@@ -31,27 +31,30 @@ Thresholds act in steps, so the reached ARL₀ differs slightly (fixed threshold
 CUSUM 59.9 weeks).
 
 **Iteration 2.** Three detectors on two signals, each with ARL₀ ≥ 52 weeks and the summer before the
-season as the normal level. One function fills the same matrix twice. Season columns: weeks from the
+season as the normal level. The search for the wave starts in the week after that baseline. One function fills the same matrix twice. Season columns: weeks from the
 wave start to the alarm (negative = before it). False alarms: share of following summers with an alarm.
 
 Matrix 1, simulation (median of 2,000 simulated seasons with the noise and wave start of the real one):
 
 | Method | Wastewater 2024/25 | Wastewater 2025/26 | False alarms | Cases 2024/25 | Cases 2025/26 | False alarms |
 |---|---|---|---|---|---|---|
-| Fixed threshold | 0 | 0 | 30 % | 0 | +1 | 29 % |
-| Jump rule | 0 | 0 | 28 % | 0 | +2 | 28 % |
-| CUSUM | +1 | +1 | 0 % | +1 | +1 | 16 % |
+| Fixed threshold | +1 | +1 | 0 % | +1 | 0 | 13 % |
+| Jump rule | +1 | +1 | 0 % | 0 | +1 | 22 % |
+| CUSUM | +1 | +1 | 0 % | +1 | 0 | 13 % |
 
 Matrix 2, real data (one season per column, wave start = RKI's official start):
 
 | Method | Wastewater 2024/25 | Wastewater 2025/26 | False alarms | Cases 2024/25 | Cases 2025/26 | False alarms |
 |---|---|---|---|---|---|---|
-| Fixed threshold | -9 | -5 | 50 % | -11 | -8 | 100 % |
-| Jump rule | -4 | 0 | 50 % | -10 | -7 | 0 % |
-| CUSUM | -2 | 0 | 0 % | -11 | -8 | 100 % |
+| Fixed threshold | -2 | 0 | 0 % | -11 | -9 | 100 % |
+| Jump rule | 0 | 0 | 0 % | -10 | -7 | 0 % |
+| CUSUM | -2 | 0 | 0 % | -11 | -9 | 100 % |
 
-In both matrices the CUSUM on wastewater is the only combination on wastewater without false alarms, at
-the price of a slightly later alarm. Real alarms come earlier than simulated ones, because real signals
+All three detectors look for the same outbreak severity, a doubling of the normal level (`OUTBREAK_SEVERITY` in
+`shared/config.py`), so none reacts to a rise below half of it on the log scale (1.41x). The noise of the wastewater is so
+small that this border, not the false-alarm budget, sets the threshold. The fixed threshold and the CUSUM then give
+the same alarms, and no detector on wastewater gives a false alarm. The choice of the signal matters more than
+the choice of the detector. Real alarms come earlier than simulated ones, because real signals
 already rise slowly in autumn, before the official wave start; the simulated wave starts exactly there.
 Two real seasons are too few for a firm conclusion. Current numbers: `iteration_2_wastewater/results/`.
 
@@ -75,10 +78,10 @@ iteration_2_wastewater/
   wastewater_vs_cases.py      three detectors on two signals: simulation matrix, then real-data matrix
   results/                    the two matrices as CSV files
 website/
-  build_site.py               writes website/public/: the page, its settings bar and the weekly data
+  build_site.py               writes website/public/: the page, its settings sentence and the weekly data
   monitor.js                  runs the method in the browser with the visitor's settings
   template.html, style.css    page frame and style
-  sections/                   one file per page section (chart, track record, sources, method)
+  sections/                   one file per page section (chart, comparison, sources)
   tum-logo.svg                logo in the header
   public/                     the built website (generated, not edited by hand)
 data/
@@ -106,17 +109,20 @@ python3 website/build_site.py                       # then open website/public/i
 ## Website
 
 https://outbreak-detector.live shows four key figures (reported cases now, estimated from wastewater;
-website update; wave alarm; virus level now) and two January-to-December charts as tabs, virus in
-wastewater and reported cases, with one line per year and a prediction to 31 December each. A settings bar at the
-top lets visitors tick the viruses (flu, RSV, SARS-CoV-2, alone or combined), the false-alarm budget, the size of rise the detector is tuned for, the summer baseline
-weeks and the weeks of the trend; the page opens with the settings evaluated in iteration 2.
+days since the newest RKI data; outbreak status: normal situation, upcoming outbreak or current outbreak; level now) and one chart of the chosen year: virus in wastewater on the
+left axis, reported cases on the right axis, the alarm threshold, the alarm, the outbreak and
+a prediction to 31 December. One sentence at the top holds the settings: the viruses (flu, RSV,
+SARS-CoV-2, alone or combined), the year, the signal of the alarm (wastewater or reported cases), the detector,
+the outbreak severity (the multiple of the normal level that counts as an outbreak), the false-alarm budget and the weeks of the trend. The alarm knows only the past; the
+actual outbreak is found afterwards in the reported cases with all available data. Both depend on the severity. The page opens with the settings
+evaluated in iteration 2.
 
 The method runs in the browser (`website/monitor.js`), as a line-by-line mirror of
 `shared/season_monitor.py`; `tests/test_website_monitor.py` checks that both give the same alarms and
 predictions. The prediction to 31 December averages, on the log scale, the trend of the last weeks and
 the change earlier years showed over the same calendar weeks. It is a rough guide, not a forecast.
 
-Defaults and choices of the settings bar, and which sections are shown or folded, are set in
+Defaults and choices of the settings, and which sections are shown or folded, are set in
 `shared/config.py`, part 5. To look at the website locally: `python3 website/build_site.py`, then open
 `website/public/index.html`.
 

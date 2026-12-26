@@ -67,7 +67,7 @@ detector_settings["Fixed threshold"] = {}
 # Give the jump rule an empty settings dict.
 detector_settings["Jump rule"] = {}
 # Give the CUSUM the normal mean and the outbreak size it is tuned for.
-detector_settings["CUSUM"] = {"baseline_mean": config.BASELINE_MEAN, "outbreak_factor": config.CUSUM_OUTBREAK_FACTOR}
+detector_settings["CUSUM"] = {"baseline_mean": config.BASELINE_MEAN, "outbreak_factor": config.OUTBREAK_SEVERITY}
 
 # List the detectors whose thresholds are whole numbers, because counts are whole numbers.
 whole_number_detectors = ["Fixed threshold", "Jump rule"]

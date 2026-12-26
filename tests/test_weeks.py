@@ -4,7 +4,7 @@
 # What this file does:
 #   Checks the ISO week labels, the end day of a week and the season a week
 #   belongs to, on dates whose answer can be looked up in a calendar, and the
-#   prediction on values whose growth is known.
+#   prediction and the normal number of cases on values whose answer is known.
 #
 # Agenda:
 #   1. Imports
@@ -12,6 +12,7 @@
 #   3. Seasons
 #   4. Prediction
 #   5. Combining viruses
+#   6. Normal number of cases
 #
 # How to run (from the Code folder):
 #   python3 -m pytest
@@ -33,7 +34,7 @@ import pandas as pd
 # Import the week functions under test.
 from shared.rki_data import iso_week_label, week_label_to_sunday
 # Import the season and prediction functions under test.
-from shared.season_monitor import combine_viruses, predict_rest_of_year, season_of_week
+from shared.season_monitor import combine_viruses, normal_case_level, predict_rest_of_year, season_of_week
 
 
 # -----------------------------------------------------------------------------
@@ -65,15 +66,15 @@ def test_week_label_to_sunday():
 # 3. Seasons
 # -----------------------------------------------------------------------------
 
-# Define a test: weeks from week 40 on belong to the season of the same year, earlier weeks to the one before.
+# Define a test: weeks after the baseline (week 36 on) belong to the season of the same year, earlier weeks to the one before.
 def test_season_of_week():
-    """Week 40 of 2026 starts season 2026/27; week 39 of 2027 still belongs to it."""
+    """Week 36 of 2026 starts season 2026/27; week 35 of 2027 still belongs to it."""
     # Check the first week of the season.
-    assert season_of_week("2026-W40") == 2026
+    assert season_of_week("2026-W36") == 2026
     # Check the last week of the season.
-    assert season_of_week("2027-W39") == 2026
+    assert season_of_week("2027-W35") == 2026
     # Check the last week of the season before.
-    assert season_of_week("2026-W39") == 2025
+    assert season_of_week("2026-W35") == 2025
 
 
 # -----------------------------------------------------------------------------
@@ -142,3 +143,22 @@ def test_combine_viruses_keeps_shared_weeks():
     combined = combine_viruses([first, second])
     # Check that only the shared week is kept, with the geometric mean.
     assert combined["week_label"].tolist() == ["2026-W50"] and abs(combined["value"].iloc[0] - 100) < 1e-9
+
+
+# -----------------------------------------------------------------------------
+# 6. Normal number of cases
+# -----------------------------------------------------------------------------
+
+# Define a test: the normal number of cases is the mean of the quiet weeks and ignores the wave.
+def test_normal_case_level():
+    """A finished season with quiet weeks of 10 and 20 cases and two weeks of 5,000 cases: the normal level is 15."""
+    # List the weeks 36 to 52 of 2023 and 1 to 35 of 2024.
+    labels = [f"2023-W{week:02d}" for week in range(36, 53)] + [f"2024-W{week:02d}" for week in range(1, 36)]
+    # Give the weeks 10 and 20 cases in turn.
+    cases = [10, 20] * 26
+    # Add a wave of two weeks.
+    cases[20:22] = [5000, 5000]
+    # Build the table.
+    table = pd.DataFrame({"week_label": labels, "value": cases})
+    # Check the mean of the 25 weeks with 10 and the 25 weeks with 20 cases.
+    assert normal_case_level(table) == 15
