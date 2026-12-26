@@ -899,6 +899,10 @@ function fillFigures(data, sentence, shortName, seriesList) {
   const outbreaks = findOutbreaks(cases, settings, data.fixed).outbreaks;
   // Take the newest alarm and the newest outbreak.
   const alarm = result.alarms[result.alarms.length - 1], outbreak = outbreaks[outbreaks.length - 1];
+  // Take the newest week of the signal.
+  const newest = weeks[weeks.length - 1];
+  // Find the alarm threshold of this week, the same line as in the chart; it depends on the virus, the signal, the severity, the method and the false-alarm budget.
+  const limit = thresholdRows(result, settings).find((row) => row.weekEnd === newest.weekEnd).value;
   // Start with the normal situation: no alarm, or it is over.
   let status = { name: "Normal situation", icon: "&#9679;", style: "figure-quiet" };
   // An outbreak is coming when an alarm is going on, but the reported cases have not reached the outbreak severity since.
@@ -915,7 +919,7 @@ function fillFigures(data, sentence, shortName, seriesList) {
     status_label: `${shortName} status now`,
     status_value: `<span class="figure-icon" aria-hidden="true">${status.icon}</span> ${status.name}`,
     level_label: `${shortName} level now`,
-    level_now: readableLevel(10 ** (weeks[weeks.length - 1].log - result.baseline.baselineMean)),
+    level_now: `${readableLevel(10 ** newest.log / limit)} <span class="figure-unit">threshold</span>`,
   });
 }
 
