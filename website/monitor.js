@@ -3,14 +3,14 @@
 // -----------------------------------------------------------------------------
 // What this file does:
 //   Runs the method of iteration 2 on the weekly wastewater data inside the page,
-//   with the viruses and settings the visitor picks in the settings bar, and
+//   with the viruses, method and settings the visitor picks in the settings bar, and
 //   writes the key figures, the two charts (virus in wastewater and reported
 //   cases, January to December, each with its prediction to 31 December; the
 //   case prediction is computed by build_site.py with shared/case_estimate.py)
 //   and the track record. Every step of the method mirrors a function
 //   in shared/season_monitor.py, shared/detectors.py or shared/calibration.py
 //   (named in the comments); tests/test_website_monitor.py checks that both give
-//   the same alarms and predictions, also for combined viruses.
+//   the same alarms and predictions for every method, also for combined viruses.
 //
 // Agenda:
 //   1. Colours and settings
@@ -23,7 +23,7 @@
 //   8. Command-line check used by the tests
 //
 // How to use:
-//   Loaded by website/public/index.html. For the tests: node website/monitor.js <data.json> [virus,virus,...]
+//   Loaded by website/public/index.html. For the tests: node website/monitor.js <data.json> [virus,virus,...] [method]
 // =============================================================================
 
 
@@ -39,7 +39,7 @@ const EARLIER_COLOURS = ["#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", 
 const SECONDARY_TEXT = "#666666";
 // Set the colour of main text.
 const PRIMARY_TEXT = "#191919";
-// List the settings that hold numbers (the virus holds text).
+// List the settings that hold numbers (virus and method hold text).
 const NUMBER_SETTINGS = ["arl0_weeks", "outbreak_factor", "baseline_first_week", "baseline_last_week", "trend_weeks_used"];
 // Set the short month names for the x axis.
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -150,6 +150,28 @@ function fitBaseline(weeks, seasonYear, settings) {
   return { baselineMean: baselineMean, noiseSd: changeSd / Math.SQRT2, nWeeks: summer.length };
 }
 
+// Define the fixed threshold: return the first week above the threshold, or null (mirrors fixed_threshold_first_alarm).
+function fixedThresholdFirstAlarm(zValues, threshold, shiftSd) {
+  // Go through the weeks.
+  for (let week = 0; week < zValues.length; week++) {
+    // Return the week when its value is above the threshold.
+    if (zValues[week] > threshold) return week;
+  }
+  // Return no alarm.
+  return null;
+}
+
+// Define the jump rule: return the first week that rose by more than the threshold, or null (mirrors jump_rule_first_alarm).
+function jumpRuleFirstAlarm(zValues, threshold, shiftSd) {
+  // Start at week 1, because week 0 has no previous week to compare with.
+  for (let week = 1; week < zValues.length; week++) {
+    // Return the week when its rise since the week before is above the threshold.
+    if (zValues[week] - zValues[week - 1] > threshold) return week;
+  }
+  // Return no alarm.
+  return null;
+}
+
 // Define the normal CUSUM: return the first week whose statistic exceeds the threshold, or null (mirrors normal_cusum_first_alarm).
 function normalCusumFirstAlarm(zValues, threshold, shiftSd) {
   // Start the statistic at zero.
@@ -168,14 +190,24 @@ function normalCusumFirstAlarm(zValues, threshold, shiftSd) {
   return null;
 }
 
+// Store each detector under the name used in Python (mirrors SEASON_DETECTORS).
+const SEASON_DETECTORS = {
+  // The fixed threshold.
+  "Fixed threshold": fixedThresholdFirstAlarm,
+  // The jump rule.
+  "Jump rule": jumpRuleFirstAlarm,
+  // The normal CUSUM.
+  "CUSUM": normalCusumFirstAlarm,
+};
+
 // Define a function that estimates the mean number of weeks until a false alarm (mirrors estimate_arl0).
-function estimateArl0(threshold, shiftSd, seriesList) {
+function estimateArl0(detector, threshold, shiftSd, seriesList) {
   // Start the sum of quiet weeks at zero.
   let quietWeeks = 0;
   // Go through the outbreak-free series.
   for (const series of seriesList) {
     // Find the first (false) alarm.
-    const alarmWeek = normalCusumFirstAlarm(series, threshold, shiftSd);
+    const alarmWeek = detector(series, threshold, shiftSd);
     // Count a series without alarm as its full length, plus the alarm week itself.
     quietWeeks += (alarmWeek === null ? series.length : alarmWeek) + 1;
   }
@@ -184,20 +216,20 @@ function estimateArl0(threshold, shiftSd, seriesList) {
 }
 
 // Define a function that finds the smallest threshold reaching the false-alarm budget by bisection (mirrors calibrate_threshold with decimals).
-function calibrateThreshold(shiftSd, arl0Target, seriesList, fixed) {
+function calibrateThreshold(detector, shiftSd, arl0Target, seriesList, fixed) {
   // Start the search at zero.
   let low = 0;
   // Set the upper end.
   let high = fixed.max_cusum_threshold;
   // Estimate the ARL0 at the lower end.
-  const arl0Low = estimateArl0(low, shiftSd, seriesList);
+  const arl0Low = estimateArl0(detector, low, shiftSd, seriesList);
   // Return zero when it already meets the budget.
   if (arl0Low >= arl0Target) {
     // Return the threshold and its ARL0.
     return { threshold: low, arl0: arl0Low };
   }
   // Estimate the ARL0 at the upper end.
-  let arl0High = estimateArl0(high, shiftSd, seriesList);
+  let arl0High = estimateArl0(detector, high, shiftSd, seriesList);
   // Return no threshold when even the largest one fails.
   if (arl0High < arl0Target) {
     // Return nothing.
@@ -208,7 +240,7 @@ function calibrateThreshold(shiftSd, arl0Target, seriesList, fixed) {
     // Take the middle.
     const middle = (low + high) / 2;
     // Estimate its ARL0.
-    const arl0Middle = estimateArl0(middle, shiftSd, seriesList);
+    const arl0Middle = estimateArl0(detector, middle, shiftSd, seriesList);
     // Move the lower end up when the middle has too many false alarms.
     if (arl0Middle < arl0Target) {
       // Keep searching above the middle.
@@ -224,14 +256,16 @@ function calibrateThreshold(shiftSd, arl0Target, seriesList, fixed) {
   return { threshold: high, arl0: arl0High };
 }
 
-// Define a function that runs the CUSUM through one season (mirrors run_season).
+// Define a function that calibrates the chosen detector and runs it through one season (mirrors run_season).
 function runSeason(weeks, seasonYear, settings, seriesList, fixed) {
   // Fit the summer level and noise.
   const baseline = fitBaseline(weeks, seasonYear, settings);
-  // Express the rise the CUSUM is tuned for in noise units.
+  // Take the detector of the chosen method.
+  const detector = SEASON_DETECTORS[settings.method];
+  // Express the rise the CUSUM is tuned for in noise units; the other detectors do not use it.
   const shiftSd = Math.log10(settings.outbreak_factor) / baseline.noiseSd;
   // Calibrate the threshold to the false-alarm budget.
-  const calibration = calibrateThreshold(shiftSd, settings.arl0_weeks, seriesList, fixed);
+  const calibration = calibrateThreshold(detector, shiftSd, settings.arl0_weeks, seriesList, fixed);
   // Take the weeks of the season, from the first season week to the week before it in the next year.
   const season = rowsBetween(weeks, weekLabel(seasonYear, fixed.season_first_week), weekLabel(seasonYear + 1, fixed.season_first_week - 1));
   // Start an empty list for the standardised values.
@@ -246,7 +280,7 @@ function runSeason(weeks, seasonYear, settings, seriesList, fixed) {
     levels.push(10 ** (row.log - baseline.baselineMean));
   }
   // Find the first alarm.
-  const alarmIndex = calibration.threshold === null ? null : normalCusumFirstAlarm(zValues, calibration.threshold, shiftSd);
+  const alarmIndex = calibration.threshold === null ? null : detector(zValues, calibration.threshold, shiftSd);
   // Return everything about the season.
   return { seasonYear: seasonYear, baseline: baseline, shiftSd: shiftSd, threshold: calibration.threshold, arl0: calibration.arl0, season: season, levels: levels, alarmIndex: alarmIndex };
 }
@@ -562,7 +596,7 @@ function drawYearChart(view, hidden, palette) {
     // Draw it as a dashed grey line.
     parts.push(`<line x1="${left}" x2="${width - right}" y1="${y(view.alarmLevel)}" y2="${y(view.alarmLevel)}" stroke="${SECONDARY_TEXT}" stroke-dasharray="6 3"/>`);
     // Label it in early summer, when the curves are usually low and far below the label.
-    parts.push(`<text x="${x(182)}" y="${y(view.alarmLevel) - 5}" text-anchor="middle" font-size="11" fill="${SECONDARY_TEXT}">alarm level ${view.alarmLevel.toFixed(2)}× the summer level</text>`);
+    parts.push(`<text x="${x(160)}" y="${y(view.alarmLevel) - 5}" text-anchor="middle" font-size="11" fill="${SECONDARY_TEXT}">alarm level ${view.alarmLevel.toFixed(2)}× the summer level</text>`);
   }
   // Start an empty list of the year labels already placed, to keep them from overlapping.
   const placedLabels = [];
@@ -665,12 +699,20 @@ function render(data, settings, seriesList, hidden, view) {
   const firstYear = Math.min(...Object.values(data.viruses).map((virus) => Number(virus.weeks[0][1].slice(0, 4))));
   // Keep the colours of the years fixed: the newest year blue, earlier years in palette order from the first year.
   const palette = { first: firstYear, current: Number(weeks[weeks.length - 1].weekEnd.slice(0, 4)) };
+  // Show the rise setting only for the CUSUM, the only method that uses it.
+  document.getElementById("rise-setting").hidden = settings.method !== "CUSUM";
+  // Show only the explanation of the chosen method.
+  for (const note of document.querySelectorAll("[data-method-note]")) note.hidden = note.dataset.methodNote !== settings.method;
   // Name the ticked viruses in the settings bar.
   document.getElementById("virus-summary").textContent = shortName;
   // Add up the estimated reported cases per 100,000 people of the ticked viruses (computed by build_site.py).
   const casesPer100k = virusNames.reduce((total, name) => total + data.viruses[name].cases_per_100k, 0);
-  // Fill the box of the reported cases.
-  fillFields({ cases_label: `${shortName} cases now`, cases_value: `${casesPer100k < 10 ? casesPer100k.toFixed(1) : Math.round(casesPer100k)} <span class="figure-unit">per 100,000</span>`, case_fit_first_week: readableWeek(data.fixed.case_fit_first_week) });
+  // Collect the reported cases of the ticked viruses.
+  const cases = combinedCases(data, virusNames);
+  // Take the newest reported week.
+  const newestCases = cases[cases.length - 1];
+  // Fill the box of the reported cases with the estimate and the newest number reported to the RKI.
+  fillFields({ cases_reported: `${newestCases.value.toFixed(1)} in ${readableWeek(newestCases.label)}`, cases_label: `${shortName} cases now`, cases_value: `${casesPer100k < 10 ? casesPer100k.toFixed(1) : Math.round(casesPer100k)} <span class="figure-unit">per 100,000</span>`, case_fit_first_week: readableWeek(data.fixed.case_fit_first_week) });
   // Run every season with enough summer data.
   const results = runAllSeasons(weeks, settings, seriesList, data.fixed);
   // Find the alarm box.
@@ -698,10 +740,24 @@ function render(data, settings, seriesList, hidden, view) {
   const hasAlarm = current.alarmIndex !== null;
   // Colour the alarm box red with an alarm and green without, always together with an icon.
   alarmFigure.className = hasAlarm ? "figure figure-alarm" : "figure figure-quiet";
-  // Show a note when the settings differ from the evaluated method.
-  document.getElementById("custom-note").hidden = Object.keys(data.defaults).every((name) => String(settings[name]) === String(data.defaults[name]));
+  // List the settings that iteration 2 did not vary; it evaluated every method, and the rise matters only for the CUSUM.
+  const evaluatedSettings = Object.keys(data.defaults).filter((name) => name !== "method" && (name !== "outbreak_factor" || settings.method === "CUSUM"));
+  // Show a note when one of them differs from the evaluated value.
+  document.getElementById("custom-note").hidden = evaluatedSettings.every((name) => String(settings[name]) === String(data.defaults[name]));
+  // Translate the threshold from noise units into a factor: a level for the fixed threshold, a rise within one week for the jump rule.
+  const thresholdFactor = 10 ** (current.threshold * current.baseline.noiseSd);
+  // Start without an alarm level, because the jump rule looks at the rise and not at the level.
+  let alarmLevel = null;
+  // The CUSUM collects evidence above the square root of the rise it is tuned for.
+  if (settings.method === "CUSUM") alarmLevel = Math.sqrt(settings.outbreak_factor);
+  // The fixed threshold raises the alarm above its threshold.
+  if (settings.method === "Fixed threshold") alarmLevel = thresholdFactor;
   // Describe the threshold and the false-alarm gap it reaches on simulated noise.
   const arl0Text = current.arl0 > data.fixed.calibration_series_weeks ? `more than ${data.fixed.calibration_series_weeks}` : current.arl0.toFixed(0);
+  // Read the day on which the newest reported cases were published.
+  const casesPublished = data.viruses[virusNames[0]].cases_published;
+  // Define how a release day and the day of the next release are written.
+  const releaseText = (published) => `${readableDate(published, false)}, next ${readableDate(addDays(published, data.fixed.days_between_releases), false)}`;
   // Start the rows of the track record.
   const rows = [];
   // Go through the seasons, newest first.
@@ -718,13 +774,14 @@ function render(data, settings, seriesList, hidden, view) {
   // Fill every text field of the page.
   fillFields({
     alarm_label: `${shortName} wave alarm`,
-    dates_note: `RKI data of ${readableDate(newest.published, false)}, next ${readableDate(addDays(newest.published, data.fixed.days_between_releases), false)}`,
+    dates_note: `wastewater ${releaseText(newest.published)}<br>cases ${releaseText(casesPublished)}`,
     alarm_value: hasAlarm ? `<span class="figure-icon" aria-hidden="true">&#9650;</span> Week ${Number(current.season[current.alarmIndex].label.slice(6))}` : `<span class="figure-icon" aria-hidden="true">&#9679;</span> None`,
     alarm_note: hasAlarm ? `alarm since ${readableWeek(current.season[current.alarmIndex].label)}` : `none in season ${seasonName(current.seasonYear)} so far`,
     level_now: readableLevel(newestLevel),
     level_note: virusNames.length === 1 ? "times the normal summer level" : "times the normal summer level, averaged over the viruses",
     detector: `threshold ${current.threshold.toFixed(2)}, first false alarm on simulated noise after ${arl0Text} weeks on average`,
     track_record_rows: rows.join(""),
+    threshold_factor: thresholdFactor.toFixed(2),
     evidence_level: Math.sqrt(settings.outbreak_factor).toFixed(2),
     outbreak_factor: `${settings.outbreak_factor}`,
     arl0_weeks: `${settings.arl0_weeks}`,
@@ -743,12 +800,10 @@ function render(data, settings, seriesList, hidden, view) {
     prediction: prediction,
     tickSuffix: "×",
     yLabel: "Times the summer level (log scale)",
-    alarmLevel: Math.sqrt(settings.outbreak_factor),
+    alarmLevel: alarmLevel,
     alarm: hasAlarm ? { year: Number(alarmRow.weekEnd.slice(0, 4)), day: dayOfYear(alarmRow.weekEnd), level: current.levels[current.alarmIndex], label: alarmRow.label, title: "alarm" } : null,
     ariaLabel: "Line chart of the virus level in wastewater as a multiple of the summer level, one line per calendar year, with the prediction to 31 December, the alarm level and the current alarm.",
   };
-  // Collect the reported cases of the ticked viruses.
-  const cases = combinedCases(data, virusNames);
   // Start an empty dict from calendar year to its case points.
   const caseLines = {};
   // Go through the years of the wastewater chart, so both charts show the same years.
@@ -883,8 +938,8 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
 if (typeof module !== "undefined" && require.main === module) {
   // Read the data file named on the command line.
   const data = JSON.parse(require("fs").readFileSync(process.argv[2], "utf8"));
-  // Use the default settings, optionally with other viruses (names joined with commas).
-  const settings = { ...data.defaults, virus: process.argv[3] || data.defaults.virus };
+  // Use the default settings, optionally with other viruses (names joined with commas) and another method.
+  const settings = { ...data.defaults, virus: process.argv[3] || data.defaults.virus, method: process.argv[4] || data.defaults.method };
   // Prepare the weeks of every virus and combine them.
   const weeks = combineViruses(settings.virus.split(",").map((name) => prepareWeeks(data.viruses[name].weeks)));
   // Run every season.

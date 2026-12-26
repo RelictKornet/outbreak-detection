@@ -11,7 +11,7 @@ The project has three parts, each in its own folder:
 |---|---|---|---|
 | Iteration 1 | `iteration_1_simulation/` | With the same false-alarm budget, how fast do a fixed threshold, a jump rule and a CUSUM detect outbreaks of different sizes? | Simulated weekly case counts |
 | Iteration 2 | `iteration_2_wastewater/` | Which detector on which signal (wastewater or reported cases) finds a flu wave best, first in a simulation, then on real data? | RKI wastewater (AMELAG) and notified cases |
-| Website | `website/` | The method of iteration 2, run on the newest data every week and shown as a public flu wave monitor: https://outbreak-detector.live | RKI wastewater (AMELAG) |
+| Website | `website/` | The method of iteration 2, run on the newest data every week and shown as a public flu wave monitor, where visitors can switch between the three detectors: https://outbreak-detector.live | RKI wastewater (AMELAG) and notified cases |
 
 ## Results so far
 
@@ -123,9 +123,8 @@ Defaults and choices of the settings bar, and which sections are shown or folded
 ## Weekly update
 
 RKI publishes the wastewater data every Wednesday around noon and the notified cases on Thursday. The workflow
-in `.github/workflows/update.yml` checks every hour on Wednesdays, on Thursday mornings and once every
-morning. When RKI has
-published new data, it downloads them, runs the tests, reruns iteration 2, rebuilds the website and
+in `.github/workflows/update.yml` checks ten times on Wednesdays, ten times on Thursdays and
+once every morning. When RKI has published new data of either kind, it downloads them, runs the tests, reruns iteration 2, rebuilds the website and
 commits the result, so this repository always holds the newest data, results and website.
 
 ## Data and licence

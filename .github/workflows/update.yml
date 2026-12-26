@@ -27,12 +27,12 @@ name: Weekly data update
 on:
   # List the schedules (times in UTC).
   schedule:
-    # Check every hour on Wednesdays from 11:00 to 20:00, because RKI publishes wastewater data on Wednesday around noon.
-    - cron: "0 11-20 * * 3"
-    # Check every hour on Thursday morning, because RKI publishes the notified cases on Thursday.
-    - cron: "0 8-12 * * 4"
+    # Check ten times on Wednesdays, every hour from 11:17 to 20:17, because RKI publishes wastewater data on Wednesday around 12:00 (minute 17, because GitHub is busiest at full hours).
+    - cron: "17 11-20 * * 3"
+    # Check ten times on Thursdays, every hour from 07:17 to 16:17, because RKI publishes the reported cases on Thursday around 07:00.
+    - cron: "17 7-16 * * 4"
     # Check once every morning as a fallback, in case a release comes on another day.
-    - cron: "0 6 * * *"
+    - cron: "17 6 * * *"
   # Allow starting the workflow by hand, which always rebuilds and publishes.
   workflow_dispatch:
   # Rebuild and publish when a change to the settings, the code or the website is pushed to main.

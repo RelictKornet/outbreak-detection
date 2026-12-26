@@ -11,6 +11,7 @@
 #   2. Simple rules (fixed threshold, jump rule)
 #   3. Poisson CUSUM for case counts
 #   4. Normal CUSUM for standardised values (wastewater, log cases)
+#   5. The detectors of iteration 2 and the website
 #
 # How to use:
 #   from detectors import poisson_cusum_first_alarm
@@ -107,3 +108,17 @@ def normal_cusum_first_alarm(z_values, threshold, settings):
             return week
     # Return None when the statistic never crossed the threshold.
     return None
+
+
+# -----------------------------------------------------------------------------
+# 5. The detectors of iteration 2 and the website
+# -----------------------------------------------------------------------------
+
+# Store each detector for standardised values under a readable name, so iteration 2 and the website use the same list.
+SEASON_DETECTORS = {}
+# Add the fixed-threshold rule.
+SEASON_DETECTORS["Fixed threshold"] = fixed_threshold_first_alarm
+# Add the jump rule.
+SEASON_DETECTORS["Jump rule"] = jump_rule_first_alarm
+# Add the normal CUSUM.
+SEASON_DETECTORS["CUSUM"] = normal_cusum_first_alarm

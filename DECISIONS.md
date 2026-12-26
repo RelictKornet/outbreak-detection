@@ -50,22 +50,23 @@ Decisions that are valid now, each with its date. When a decision changes, its e
 - **2026-12-24: Data come straight from RKI's GitHub repositories.** `data/download_data.py` fetches the
   newest version of each file and records its commit in `data/raw/versions.csv`; any earlier version
   can be fetched again from that commit.
-- **2026-12-24: The website opens with one signal and one method:** the national influenza wastewater
+- **2026-12-26: The website opens with one signal and one method:** the national influenza wastewater
   curve (AMELAG, the most established German source) with the normal CUSUM of iteration 2, the method
   that alarmed before or at the official wave start without false alarms. RSV and SARS-CoV-2 from the
-  same source can be chosen in the settings bar. It reports an alarm and a level relative to summer,
+  same source, and the fixed threshold and the jump rule of iteration 2, can be chosen in the settings
+  bar. It reports an alarm and a level relative to summer,
   never a probability.
 - **2026-12-24: Hosting on GitHub Pages, built by a GitHub Actions workflow:** HTML and CSS written by
   Python, one plain JavaScript file for the settings, no server and no outside requests. The workflow
-  checks for new RKI data hourly on Wednesdays and every morning, and commits the new data, results
-  and website.
+  checks for new RKI data ten times on Wednesdays (wastewater), ten times on Thursdays (reported cases)
+  and every morning, and commits the new data, results and website.
 - **2026-12-24: The repository is public and the website is published** at
   https://outbreak-detector.live (repository variable `PUBLISH_WEBSITE=true`). A privacy statement is
   still missing.
-- **2026-12-24: Settings on the website:** a one-line settings bar lets visitors change the virus
-  (flu, RSV, SARS-CoV-2), ARL0, the tuned rise, the summer baseline weeks and the trend weeks; defaults
+- **2026-12-26: Settings on the website:** a one-line settings bar lets visitors change the virus
+  (flu, RSV, SARS-CoV-2), the method (the detectors in `SEASON_DETECTORS`, the list iteration 2 uses), ARL0, the tuned rise, the summer baseline weeks and the trend weeks; defaults
   are the values of iteration 2. This needs one JavaScript file (`website/monitor.js`), which mirrors
-  `shared/season_monitor.py`; a test checks both give the same alarms and predictions.
+  `shared/season_monitor.py`; a test checks for every method that both give the same alarms and predictions.
 - **2026-12-24: Page layout:** LIVE mark and title, settings bar, four key figures in one line
   (cases now, website updated, wave alarm, virus level now; no separate status line), wastewater
   chart, track record; data sources and the explanation sit in dropdowns. The

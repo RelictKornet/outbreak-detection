@@ -103,7 +103,7 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   margin-top: 14px;
   padding: 8px 0;
   border-top: 1px solid #e6e6e6;

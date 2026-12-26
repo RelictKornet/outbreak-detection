@@ -43,6 +43,8 @@ sys.path.append(str(Path(__file__).resolve().parent.parent))
 from shared import config
 # Import the estimate of reported cases from wastewater.
 from shared.case_estimate import estimate_cases_per_100k, fit_cases_from_wastewater, join_wastewater_and_cases, predict_cases_rest_of_year
+# Import the detectors of iteration 2, which are the methods a visitor can choose.
+from shared.detectors import SEASON_DETECTORS
 # Import the functions that load the wastewater curve and the reported cases.
 from shared.rki_data import load_cases_weekly, load_wastewater_weekly
 
@@ -94,7 +96,7 @@ def case_rows(virus, first_label):
 def website_data():
     """Return a dict with the defaults, the fixed values of the method, and the weekly data and estimated reported cases of every virus."""
     # Start with the default of every setting, taken from iteration 2.
-    defaults = {"virus": config.CASE_STUDY_VIRUS, "arl0_weeks": config.ARL0_TARGET_WEEKS, "outbreak_factor": config.CUSUM_OUTBREAK_FACTOR, "baseline_first_week": config.BASELINE_FIRST_WEEK, "baseline_last_week": config.BASELINE_LAST_WEEK, "trend_weeks_used": config.WEBSITE_TREND_WEEKS_USED}
+    defaults = {"virus": config.CASE_STUDY_VIRUS, "method": config.WEBSITE_DEFAULT_METHOD, "arl0_weeks": config.ARL0_TARGET_WEEKS, "outbreak_factor": config.CUSUM_OUTBREAK_FACTOR, "baseline_first_week": config.BASELINE_FIRST_WEEK, "baseline_last_week": config.BASELINE_LAST_WEEK, "trend_weeks_used": config.WEBSITE_TREND_WEEKS_USED}
     # Store the fixed values of the method that the visitor does not change.
     fixed = {"season_first_week": config.SEASON_FIRST_WEEK, "min_baseline_weeks": config.WEBSITE_MIN_BASELINE_WEEKS, "random_seed": config.RANDOM_SEED, "n_calibration_series": config.N_CALIBRATION_SERIES, "calibration_series_weeks": config.CALIBRATION_SERIES_WEEKS, "n_bisection_steps": config.N_BISECTION_STEPS, "max_cusum_threshold": config.MAX_CUSUM_THRESHOLD, "days_between_releases": config.DAYS_BETWEEN_RELEASES, "case_fit_first_week": config.CASE_FIT_FIRST_WEEK}
     # Start an empty dict for the viruses.
@@ -121,8 +123,10 @@ def website_data():
                 cases_prediction[str(weeks_used)].append([label, str(sunday), round(float(value), 4)])
         # Store the reported cases from the first calendar year of this virus's wastewater data on.
         cases = case_rows(virus, weeks[0][1][:4] + "-W01")
-        # Store the short name, the weekly data, the estimate, the reported cases and their prediction.
-        viruses[virus] = {"short_name": short_name, "weeks": weeks, "cases_per_100k": cases_per_100k, "cases": cases, "cases_prediction": cases_prediction, "official_wave_start": {}}
+        # Find the day on which the newest reported cases were published.
+        cases_published = str(load_cases_weekly(config.CASE_FILE_OF_VIRUS[virus])["published"].iloc[-1])
+        # Store the short name, the weekly data, the estimate, the reported cases, their publication day and their prediction.
+        viruses[virus] = {"short_name": short_name, "weeks": weeks, "cases_per_100k": cases_per_100k, "cases": cases, "cases_published": cases_published, "cases_prediction": cases_prediction, "official_wave_start": {}}
     # Store RKI's official flu wave starts, which exist for influenza only.
     for season_year, week_label in config.RKI_FLU_WAVE_START.items():
         # Store one season.
@@ -137,7 +141,7 @@ def website_data():
 
 # Define a function that writes one drop-down list of choices with the default selected.
 def choice_list(name, choices, default, labels):
-    """Take the setting name, its numeric choices, its default and the text shown for each choice; return the HTML of a <select>."""
+    """Take the setting name, its choices (numbers or texts), its default and the text shown for each choice; return the HTML of a <select>."""
     # Make sure the default is one of the choices, so the page opens with the evaluated method.
     if default not in choices:
         # Stop with a clear message.
@@ -146,14 +150,16 @@ def choice_list(name, choices, default, labels):
     options = []
     # Go through the choices.
     for index in range(len(choices)):
+        # Write the choice as text, a whole number without ".0" as the browser does.
+        value = str(choices[index]).removesuffix(".0")
         # Mark the default as selected.
         if choices[index] == default:
             # Add the selected option.
-            options.append(f'<option value="{choices[index]:g}" selected>{labels[index]}</option>')
+            options.append(f'<option value="{value}" selected>{labels[index]}</option>')
         # Leave every other choice unmarked.
         else:
             # Add the option.
-            options.append(f'<option value="{choices[index]:g}">{labels[index]}</option>')
+            options.append(f'<option value="{value}">{labels[index]}</option>')
     # Return the drop-down list.
     return f'<select name="{name}">' + "".join(options) + "</select>"
 
@@ -185,14 +191,18 @@ def settings_bar():
     default_name = dict(config.WEBSITE_VIRUSES)[config.CASE_STUDY_VIRUS]
     # Add the viruses as a drop-down of tick boxes; the summary shows the ticked ones.
     parts.append(f'<details class="picker" id="virus-picker"><summary title="Viruses measured in wastewater; tick several to combine them" id="virus-summary">{default_name}</summary><div class="picker-menu">' + "".join(virus_boxes) + "</div></details>")
+    # List the names of the methods.
+    methods = list(SEASON_DETECTORS)
+    # Add the method that raises the alarm.
+    parts.append(f'<label title="The detector that raises the alarm; every method gets the same false-alarm budget">method {choice_list("method", methods, config.WEBSITE_DEFAULT_METHOD, methods)}</label>')
     # Add the false-alarm budget.
-    parts.append(f'<label title="The alarm threshold allows on average at most one false alarm in this many weeks (ARL0)">1 false alarm per {choice_list("arl0_weeks", config.WEBSITE_ARL0_CHOICES, config.ARL0_TARGET_WEEKS, config.WEBSITE_ARL0_CHOICES)} wks</label>')
-    # Add the rise the detector is tuned for.
-    parts.append(f'<label title="The CUSUM is tuned to detect a rise of this size over the summer level">rise {choice_list("outbreak_factor", config.WEBSITE_OUTBREAK_FACTOR_CHOICES, config.CUSUM_OUTBREAK_FACTOR, factor_labels)}</label>')
+    parts.append(f'<label title="The alarm threshold allows on average at most one false alarm in this many weeks (ARL0)">false alarm per {choice_list("arl0_weeks", config.WEBSITE_ARL0_CHOICES, config.ARL0_TARGET_WEEKS, config.WEBSITE_ARL0_CHOICES)} wks</label>')
+    # Add the rise the CUSUM is tuned for; monitor.js hides it for the other methods, which do not use it.
+    parts.append(f'<label id="rise-setting" title="The CUSUM is tuned to detect a rise of this size over the summer level">rise {choice_list("outbreak_factor", config.WEBSITE_OUTBREAK_FACTOR_CHOICES, config.CUSUM_OUTBREAK_FACTOR, factor_labels)}</label>')
     # Add the summer baseline weeks.
     parts.append(f'<label title="Calendar weeks of the summer that define the normal level">summer {choice_list("baseline_first_week", config.WEBSITE_BASELINE_FIRST_WEEK_CHOICES, config.BASELINE_FIRST_WEEK, config.WEBSITE_BASELINE_FIRST_WEEK_CHOICES)}–{choice_list("baseline_last_week", config.WEBSITE_BASELINE_LAST_WEEK_CHOICES, config.BASELINE_LAST_WEEK, config.WEBSITE_BASELINE_LAST_WEEK_CHOICES)}</label>')
     # Add the weeks of the trend used by the prediction.
-    parts.append(f'<label title="The prediction to 31 December uses the trend of this many recent weeks">trend of last {choice_list("trend_weeks_used", config.WEBSITE_TREND_WEEKS_USED_CHOICES, config.WEBSITE_TREND_WEEKS_USED, config.WEBSITE_TREND_WEEKS_USED_CHOICES)} wks</label>')
+    parts.append(f'<label title="The prediction to 31 December uses the trend of this many recent weeks">trend {choice_list("trend_weeks_used", config.WEBSITE_TREND_WEEKS_USED_CHOICES, config.WEBSITE_TREND_WEEKS_USED, config.WEBSITE_TREND_WEEKS_USED_CHOICES)} wks</label>')
     # Add the button that restores the defaults.
     parts.append('<button type="reset" title="Back to the settings of the evaluated method">reset</button>')
     # Join the parts into one form.

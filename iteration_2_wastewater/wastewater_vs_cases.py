@@ -9,7 +9,7 @@
 #
 # Agenda:
 #   1. Settings and shared code
-#   2. Choosing the signals, the detectors and the seasons
+#   2. Choosing the signals and the seasons
 #   3. Calibrating every detector to the same ARL0
 #   4. Getting the real and the simulated weeks
 #   5. Filling the matrix
@@ -45,10 +45,8 @@ sys.path.append(str(code_folder))
 
 # Import the settings file with every fixed number.
 from shared import config
-# Import the one shared calibration function.
-from shared.calibration import calibrate_threshold
-# Import the three detectors from the shared detector file.
-from shared.detectors import fixed_threshold_first_alarm, jump_rule_first_alarm, normal_cusum_first_alarm
+# Import the three detectors, the same list the website uses.
+from shared.detectors import SEASON_DETECTORS as detectors
 # Import the functions that load the RKI files.
 from shared.rki_data import load_cases_weekly, load_wastewater_weekly
 # Import the season method shared with the website.
@@ -61,7 +59,7 @@ rng = np.random.default_rng(config.RANDOM_SEED)
 
 
 # -----------------------------------------------------------------------------
-# 2. Choosing the signals, the detectors and the seasons
+# 2. Choosing the signals and the seasons
 # -----------------------------------------------------------------------------
 
 # Store the weekly table of each signal under a readable name.
@@ -74,15 +72,6 @@ signals["Reported cases"] = load_cases_weekly(config.FLU_CASES_FILE)
 signals["Wastewater"]["log_value"] = np.log10(signals["Wastewater"]["value"])
 # Take log10 of the cases plus one, because a week can have zero cases.
 signals["Reported cases"]["log_value"] = np.log10(signals["Reported cases"]["value"] + 1)
-
-# Store each detector function under a readable name.
-detectors = {}
-# Add the fixed-threshold rule.
-detectors["Fixed threshold"] = fixed_threshold_first_alarm
-# Add the jump rule.
-detectors["Jump rule"] = jump_rule_first_alarm
-# Add the CUSUM.
-detectors["CUSUM"] = normal_cusum_first_alarm
 
 # Start an empty list for the start years of the seasons to compare.
 seasons = []
@@ -106,18 +95,14 @@ def season_name(season_year):
 # -----------------------------------------------------------------------------
 
 # Define a function that calibrates all detectors for one signal and season.
-def calibrate_all(monitor, normal_series_list):
-    """Take the monitor dict of one season and outbreak-free series; return the threshold, the reached ARL0 and the settings of every detector."""
+def calibrate_all(signal_table, season_year, normal_series_list):
+    """Take a weekly table, the start year of a season and outbreak-free series; return the monitor dict of every detector (threshold, reached ARL0, settings, fitted summer)."""
     # Store the calibration of each detector.
     calibration = {}
     # Go through the detectors one by one.
     for detector_name in detectors:
-        # Give every detector the size of a doubling in noise units; only the CUSUM uses it.
-        settings = {"shift_sd": monitor["shift_sd"]}
-        # Find the smallest threshold that meets the false-alarm budget.
-        threshold, arl0_weeks = calibrate_threshold(detectors[detector_name], settings, normal_series_list, config.ARL0_TARGET_WEEKS, 0.0, config.MAX_CUSUM_THRESHOLD, False, config.N_BISECTION_STEPS)
-        # Store the three results.
-        calibration[detector_name] = {"threshold": threshold, "arl0_weeks": arl0_weeks, "settings": settings}
+        # Fit the summer before and find the smallest threshold that meets the false-alarm budget, with the function the website mirrors.
+        calibration[detector_name] = run_season(signal_table, season_year, normal_series_list, detector_name)
     # Return the calibration of all detectors.
     return calibration
 
@@ -230,12 +215,12 @@ if __name__ == "__main__":
     for name in signals:
         # Go through the seasons one by one.
         for season_year in seasons:
-            # Fit the normal level and the noise from the summer before, and express the season in noise units.
-            monitor = run_season(signals[name], season_year, normal_series_list)
+            # Calibrate every detector.
+            calibrations[(name, season_year)] = calibrate_all(signals[name], season_year, normal_series_list)
+            # Take the summer level, the noise and the season's weeks, which are the same for every detector.
+            monitor = calibrations[(name, season_year)]["CUSUM"]
             # Find the position of RKI's official wave start in the season.
             start_indexes[season_year] = monitor["season"]["week_label"].tolist().index(config.RKI_FLU_WAVE_START[season_year])
-            # Calibrate every detector.
-            calibrations[(name, season_year)] = calibrate_all(monitor, normal_series_list)
             # Take the real weeks.
             real[(name, season_year)] = real_runs(signals[name], monitor)
             # Simulate seasons with the same length, wave start and noise.

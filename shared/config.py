@@ -34,7 +34,7 @@ N_CALIBRATION_SERIES = 500
 CALIBRATION_SERIES_WEEKS = 1000
 # Set how many halving steps the threshold search makes for decimal thresholds (2^25 steps is far below 0.001).
 N_BISECTION_STEPS = 25
-# Set the largest decimal threshold tried for a CUSUM (modelling choice).
+# Set the largest decimal threshold tried for a CUSUM, and for every detector in iteration 2 and on the website (modelling choice).
 MAX_CUSUM_THRESHOLD = 20.0
 
 
@@ -129,7 +129,7 @@ CASE_FIT_FIRST_WEEK = "2023-W40"
 # 5.1 Where the website is written and when data come
 # Set the folder the website is written to; its content is published as it is.
 WEBSITE_FOLDER = "website/public"
-# Set how many days after a wastewater release the next one is expected (AMELAG publishes weekly).
+# Set how many days after a release the next one is expected (RKI publishes wastewater and reported cases weekly).
 DAYS_BETWEEN_RELEASES = 7
 
 # 5.2 Settings bar on the website (one line at the top; visitors change these values in the browser)
@@ -140,6 +140,8 @@ WEBSITE_VIRUSES = [
     ["RSV A+B", "RSV"],
     ["SARS-CoV-2", "COVID-19"],
 ]
+# Set the method the website opens with, a name from SEASON_DETECTORS in shared/detectors.py (no false alarms on wastewater in iteration 2).
+WEBSITE_DEFAULT_METHOD = "CUSUM"
 # Set the choices for the false-alarm budget in weeks (default ARL0_TARGET_WEEKS).
 WEBSITE_ARL0_CHOICES = [13, 26, 52, 104, 156]
 # Set the choices for the rise the CUSUM is tuned for (default CUSUM_OUTBREAK_FACTOR).

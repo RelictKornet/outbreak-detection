@@ -1,22 +1,23 @@
 # =============================================================================
-# Monitoring one flu season with the normal CUSUM
+# Monitoring one flu season with one detector
 # -----------------------------------------------------------------------------
 # What this file does:
 #   Holds the method of iteration 2, which the website uses as well: fit the
 #   outbreak-free level and noise from the summer before a season, calibrate the
-#   normal CUSUM to the false-alarm budget, and run it week by week from week 40.
+#   chosen detector (fixed threshold, jump rule or CUSUM) to the false-alarm
+#   budget, and run it week by week from week 40.
 #
 # Agenda:
 #   1. Imports
 #   2. Selecting weeks
 #   3. Fitting the outbreak-free baseline
-#   4. Calibrating the CUSUM to the same ARL0
+#   4. Simulating outbreak-free weeks for the calibration
 #   5. Running one season
 #   6. Predicting the rest of the calendar year (website)
 #   7. Combining several viruses (website)
 #
 # How to use:
-#   monitor = run_season(signal_table, 2026, make_calibration_series(rng))
+#   monitor = run_season(signal_table, 2026, make_calibration_series(rng), "CUSUM")
 # =============================================================================
 
 
@@ -34,8 +35,8 @@ import numpy as np
 from shared import config
 # Import the shared calibration function.
 from shared.calibration import calibrate_threshold
-# Import the normal CUSUM, which suits values that are roughly normal on a log scale.
-from shared.detectors import normal_cusum_first_alarm
+# Import the list of detectors to choose from.
+from shared.detectors import SEASON_DETECTORS
 # Import the function that writes ISO week labels.
 from shared.rki_data import iso_week_label
 # Import the function that simulates outbreak-free standardised values.
@@ -90,7 +91,7 @@ def fit_baseline(signal_table, season_year):
 
 
 # -----------------------------------------------------------------------------
-# 4. Calibrating the CUSUM to the same ARL0
+# 4. Simulating outbreak-free weeks for the calibration
 # -----------------------------------------------------------------------------
 
 # Define a function that simulates the outbreak-free standardised series once, so every calibration uses the same data.
@@ -106,36 +107,29 @@ def make_calibration_series(rng):
     return normal_series_list
 
 
-# Define a function that finds the CUSUM threshold for a given shift.
-def calibrate_cusum(shift_sd, normal_series_list):
-    """Take the shift the CUSUM is tuned for (in noise standard deviations) and outbreak-free series; return the threshold and the ARL0 it reached."""
-    # Put the shift into the settings dict the detector expects.
-    settings = {"shift_sd": shift_sd}
-    # Search the smallest threshold with ARL0 >= target; for very large shifts even threshold 0 never alarms on pure noise.
-    return calibrate_threshold(normal_cusum_first_alarm, settings, normal_series_list, config.ARL0_TARGET_WEEKS, 0.0, config.MAX_CUSUM_THRESHOLD, False, config.N_BISECTION_STEPS)
-
-
 # -----------------------------------------------------------------------------
 # 5. Running one season
 # -----------------------------------------------------------------------------
 
-# Define a function that runs the calibrated CUSUM through one season of one signal.
-def run_season(signal_table, season_year, normal_series_list):
-    """Take a weekly table with log_value, a season start year and outbreak-free series; return a dict with the fitted numbers, the season's weeks and the alarm position."""
+# Define a function that calibrates one detector and runs it through one season of one signal.
+def run_season(signal_table, season_year, normal_series_list, detector_name):
+    """Take a weekly table with log_value, a season start year, outbreak-free series and the name of a detector; return a dict with the fitted numbers, the season's weeks and the alarm position."""
     # Fit the normal level and noise from the summer before the season.
     baseline_mean, noise_sd = fit_baseline(signal_table, season_year)
-    # Express the doubling the CUSUM looks for in noise standard deviations.
-    shift_sd = np.log10(config.CUSUM_OUTBREAK_FACTOR) / noise_sd
-    # Find the threshold that gives the target ARL0 on outbreak-free data.
-    threshold, arl0_weeks = calibrate_cusum(shift_sd, normal_series_list)
+    # Take the detector with this name.
+    detector = SEASON_DETECTORS[detector_name]
+    # Express the doubling the CUSUM looks for in noise standard deviations; the other detectors do not use it.
+    settings = {"shift_sd": np.log10(config.CUSUM_OUTBREAK_FACTOR) / noise_sd}
+    # Find the smallest threshold that gives the target ARL0 on outbreak-free data; for very large shifts the CUSUM reaches it even with threshold 0.
+    threshold, arl0_weeks = calibrate_threshold(detector, settings, normal_series_list, config.ARL0_TARGET_WEEKS, 0.0, config.MAX_CUSUM_THRESHOLD, False, config.N_BISECTION_STEPS)
     # Take the season's weeks from week 40 of the start year to week 39 of the next year.
     season = rows_between(signal_table, f"{season_year}-W{config.SEASON_FIRST_WEEK:02d}", f"{season_year + 1}-W{config.SEASON_FIRST_WEEK - 1:02d}")
     # Standardise each week: how many noise standard deviations it lies above the summer level.
     season["z"] = (season["log_value"] - baseline_mean) / noise_sd
     # Express each week as "times the summer level", which is easier to read.
     season["times_summer_level"] = 10 ** (season["log_value"] - baseline_mean)
-    # Run the CUSUM from week 40 with the statistic at zero and the frozen threshold.
-    alarm_index = normal_cusum_first_alarm(season["z"].tolist(), threshold, {"shift_sd": shift_sd})
+    # Run the detector from week 40 with the frozen threshold.
+    alarm_index = detector(season["z"].tolist(), threshold, settings)
     # Collect everything in one dict.
     monitor = {}
     # Store the season start year.
@@ -144,8 +138,8 @@ def run_season(signal_table, season_year, normal_series_list):
     monitor["baseline_mean"] = baseline_mean
     # Store the noise on the log10 scale.
     monitor["noise_sd"] = noise_sd
-    # Store the shift in noise standard deviations.
-    monitor["shift_sd"] = shift_sd
+    # Store the settings of the detector.
+    monitor["settings"] = settings
     # Store the threshold.
     monitor["threshold"] = threshold
     # Store the ARL0 the threshold reached.
