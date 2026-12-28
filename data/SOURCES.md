@@ -4,7 +4,7 @@ All raw files come from the open-data repositories of the Robert Koch-Institut o
 (wastewater: Robert Koch-Institut and Umweltbundesamt), licence CC BY 4.0. Cite the source when
 showing the data.
 
-- `download_data.py` downloads the newest version of every file listed in `shared/config.py`
+- `download_data.py` downloads the newest version of every file listed at its top
   (`RAW_FILE_SOURCES`). Run it from the Code folder: `python3 data/download_data.py`.
 - `raw/versions.csv` records the repository commit and date of every raw file. Any version can be
   fetched again with `https://raw.githubusercontent.com/<repository>/<commit>/<file>`.
@@ -42,7 +42,7 @@ Columns `Meldewoche` (ISO week), `Region`, `Region_Id` (00 = Germany), `Altersgr
 | `raw/rki_cases/IfSG_RSVfaelle.tsv` | https://github.com/robert-koch-institut/Respiratorische_Synzytialvirusfaelle_in_Deutschland | 2023-W31 |
 | `raw/rki_cases/IfSG_COVID-19-Faelle.tsv` | https://github.com/robert-koch-institut/COVID-19-Faelle_in_Deutschland | 2020-W01 |
 
-## RKI flu wave start weeks (entered by hand in `shared/config.py`)
+## RKI flu wave start weeks (entered by hand in iteration 2)
 
 | Season | Start | Source |
 |---|---|---|
@@ -50,4 +50,4 @@ Columns `Meldewoche` (ISO week), `Region`, `Region_Id` (00 = Germany), `Altersgr
 | 2025/26 | week 48/2025 | https://influenza.rki.de/Wochenberichte/2025_2026/2026-13.pdf |
 | 2026/27 | week 50/2026 | RKI weekly report (ARE-Wochenbericht) KW 51/2026 |
 
-The first one is `config.OUTBREAK_START_WEEK`, the outbreak evaluated in iteration 2. The others are used for comparison only.
+The first one is `OUTBREAK_START_WEEK`, the outbreak evaluated in iteration 2. The others are used for comparison only.

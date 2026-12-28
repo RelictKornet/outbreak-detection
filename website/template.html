@@ -4,7 +4,7 @@
   build_site.py fills in every placeholder in double curly brackets (style, script,
   title, settings sentence, sections, data, names) and writes the result to
   website/public/index.html.
-  monitor.js then computes the alarm for the chosen settings and fills every element
+  monitor.js then looks up the results of the chosen settings and fills every element
   with an id or a data-field attribute.
   Parts: 1. header with live mark  2. key figures  3. settings sentence  4. sections  5. footer with imprint
 -->
@@ -34,7 +34,7 @@
     </header>
 
     <!-- 2. Four key figures in one line, filled by monitor.js. -->
-    <noscript><p class="custom-note">This page computes the alarm in your browser and needs JavaScript.</p></noscript>
+    <noscript><p class="custom-note">This page needs JavaScript to show the chart.</p></noscript>
     <div class="figures">
       <div class="figure"><p class="figure-label" data-field="cases_label"></p><p class="figure-value" data-field="cases_value"></p></div>
       <div class="figure"><p class="figure-label">Data updated</p><p class="figure-value" data-field="updated_value"></p></div>
@@ -42,11 +42,11 @@
       <div class="figure"><p class="figure-label" data-field="level_label"></p><p class="figure-value" data-field="level_now"></p></div>
     </div>
 
-    <!-- 3. Settings: one sentence with drop-down lists, defaults from shared/config.py. -->
+    <!-- 3. Settings: one sentence with drop-down lists, defaults from iteration 2. -->
 {{SETTINGS}}
     <p class="custom-note" id="custom-note" hidden>Custom settings: these differ from the settings evaluated in the project. Use “reset” to return to them.</p>
 
-    <!-- 4. Sections, as listed in shared/config.py. -->
+    <!-- 4. Sections, as listed in build_site.py. -->
 {{SECTIONS}}
 
     <!-- 5. Footer: the imprint, shown in full. -->
@@ -72,7 +72,7 @@
       </div>
     </footer>
   </main>
-  <!-- Weekly data of every virus and the settings of shared/config.py, written by build_site.py. -->
+  <!-- Weekly data and results of every virus, written by build_site.py. -->
   <script type="application/json" id="data">{{DATA_JSON}}</script>
 </body>
 </html>

@@ -1,4 +1,7 @@
-Method,Wastewater delay,Reported cases delay
-Fixed threshold,-2,-11
-Jump rule,+0,-10
-CUSUM,-2,-11
+Signal,Method,Alarm week,Delay (weeks)
+Wastewater,Fixed threshold,2024-W49,-2
+Wastewater,Jump rule,2024-W51,0
+Wastewater,CUSUM,2024-W49,-2
+Reported cases,Fixed threshold,2024-W40,-11
+Reported cases,Jump rule,2024-W41,-10
+Reported cases,CUSUM,2024-W40,-11

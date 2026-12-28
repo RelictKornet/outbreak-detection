@@ -8,7 +8,7 @@
 #   published new data, which is how the weekly update notices new data.
 #
 # Agenda:
-#   1. Settings and shared code
+#   1. Settings
 #   2. Asking GitHub for the newest version of a file
 #   3. Downloading one file
 #   4. Running the download
@@ -19,7 +19,7 @@
 
 
 # -----------------------------------------------------------------------------
-# 1. Settings and shared code
+# 1. Settings
 # -----------------------------------------------------------------------------
 
 # Import csv to write the version file.
@@ -28,18 +28,25 @@ import csv
 import json
 # Import os to read an optional access token from the environment.
 import os
-# Import sys to tell Python where the shared code files are.
-import sys
 # Import urllib to download files without an extra library.
 import urllib.request
 # Import Path to find the Code folder and to create folders.
 from pathlib import Path
 
-# Add the Code folder (one level above data/) to the places Python looks for code files.
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-
-# Import the settings file with the file paths and their sources.
-from shared import config
+# Find the Code folder, one level above data/.
+CODE_FOLDER = Path(__file__).resolve().parent.parent
+# Set the file in which the version of every raw file is recorded.
+VERSIONS_FILE = CODE_FOLDER / "data" / "raw" / "versions.csv"
+# Store, for every raw file, the RKI repository and the file name inside it (RKI open data on GitHub).
+RAW_FILE_SOURCES = {}
+# The national wastewater curve comes from the AMELAG repository.
+RAW_FILE_SOURCES["data/raw/amelag/amelag_aggregierte_kurve.tsv"] = ("robert-koch-institut/Abwassersurveillance_AMELAG", "amelag_aggregierte_kurve.tsv")
+# The influenza cases come from the influenza repository.
+RAW_FILE_SOURCES["data/raw/rki_cases/IfSG_Influenzafaelle.tsv"] = ("robert-koch-institut/Influenzafaelle_in_Deutschland", "IfSG_Influenzafaelle.tsv")
+# The RSV cases come from the RSV repository.
+RAW_FILE_SOURCES["data/raw/rki_cases/IfSG_RSVfaelle.tsv"] = ("robert-koch-institut/Respiratorische_Synzytialvirusfaelle_in_Deutschland", "IfSG_RSVfaelle.tsv")
+# The COVID-19 cases come from the COVID-19 repository.
+RAW_FILE_SOURCES["data/raw/rki_cases/IfSG_COVID-19-Faelle.tsv"] = ("robert-koch-institut/COVID-19-Faelle_in_Deutschland", "IfSG_COVID-19-Faelle.tsv")
 
 
 # -----------------------------------------------------------------------------
@@ -103,13 +110,13 @@ if __name__ == "__main__":
     # Start an empty list for the rows of the version file.
     version_rows = []
     # Go through the raw files listed in the settings.
-    for local_path in config.RAW_FILE_SOURCES:
+    for local_path in RAW_FILE_SOURCES:
         # Read the repository and the file name inside it.
-        repository, file_in_repository = config.RAW_FILE_SOURCES[local_path]
+        repository, file_in_repository = RAW_FILE_SOURCES[local_path]
         # Ask GitHub for the newest commit of this file.
         commit, commit_date = newest_commit(repository, file_in_repository)
         # Download the file as it is in that commit.
-        download_file(repository, file_in_repository, commit, local_path)
+        download_file(repository, file_in_repository, commit, CODE_FOLDER / local_path)
         # Store the version of this file.
         version_rows.append({"file": local_path, "repository": repository, "commit": commit, "commit_date": commit_date})
         # Print what was downloaded.
@@ -117,7 +124,7 @@ if __name__ == "__main__":
 
     # 4.2 Write the version file.
     # Open the version file for writing.
-    with open(config.VERSIONS_FILE, "w", newline="") as version_file:
+    with open(VERSIONS_FILE, "w", newline="") as version_file:
         # Prepare a writer with the column names.
         writer = csv.DictWriter(version_file, fieldnames=["file", "repository", "commit", "commit_date"])
         # Write the column names.

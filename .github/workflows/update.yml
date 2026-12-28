@@ -3,7 +3,7 @@
 # -----------------------------------------------------------------------------
 # What this workflow does:
 #   Checks whether RKI has published new data. If so, it downloads the data,
-#   runs the tests, reruns iteration 2, rebuilds the website, commits the new
+#   reruns iteration 2, runs the tests, rebuilds the website, commits the new
 #   files, and publishes the website. It also rebuilds and publishes the website
 #   whenever a change to the settings or the website files is pushed.
 #
@@ -41,7 +41,6 @@ on:
     branches: [main]
     # Only when one of these files changed (commits of this workflow itself never start it again).
     paths:
-      - "shared/**"
       - "website/**"
       - "iteration_2_wastewater/*.py"
       - ".github/workflows/update.yml"
@@ -121,19 +120,19 @@ jobs:
             echo "rebuild=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # Run the tests before anything is rebuilt.
-      - name: Run the tests
-        # Only when there is something to rebuild.
-        if: steps.check.outputs.rebuild == 'true'
-        # Run pytest.
-        run: python -m pytest -p no:cacheprovider
-
       # Rerun iteration 2 so its results always use the newest data.
       - name: Rerun iteration 2
         # Only when there is something to rebuild.
         if: steps.check.outputs.rebuild == 'true'
         # Run the script of iteration 2.
         run: python iteration_2_wastewater/wastewater_vs_cases.py
+
+      # Run the tests before anything is rebuilt.
+      - name: Run the tests
+        # Only when there is something to rebuild.
+        if: steps.check.outputs.rebuild == 'true'
+        # Run pytest.
+        run: python -m pytest -p no:cacheprovider
 
       # Rebuild the website from the newest data.
       - name: Build the website

@@ -24,13 +24,9 @@ from datetime import date, timedelta
 
 # Import numpy to compare lists of numbers.
 import numpy as np
-# Import pandas to build small weekly tables.
-import pandas as pd
 
-# Import the settings file with every fixed number.
-from shared import config
 # Import the prediction functions under test.
-from shared.prediction import predict_log_values, prediction_funnel
+from website.prediction import PREDICTION_WEEKS, WEEKS_PER_YEAR, predict_log_values, prediction_funnel
 
 
 # -----------------------------------------------------------------------------
@@ -80,18 +76,18 @@ def test_prediction_moves_to_the_usual_level():
 def test_predictable_curve_has_no_width():
     """A flat curve of 100 is predicted as 100 to 100 in every week."""
     # Build 80 flat weeks.
-    table = pd.DataFrame({"week_end": week_ends_until(date(2026, 12, 16), 80), "value": 100.0})
+    week_ends = week_ends_until(date(2026, 12, 16), 80)
     # Check the newest week and all predicted weeks.
-    assert np.allclose([row[1:] for row in prediction_funnel(table)], [[100.0, 100.0]] * (config.PREDICTION_WEEKS + 1))
+    assert np.allclose([row[1:] for row in prediction_funnel(week_ends, [100.0] * 80)], [[100.0, 100.0]] * (PREDICTION_WEEKS + 1))
 
 
 # Define a test: the funnel of a noisy curve starts at the newest value and never gets narrower.
 def test_funnel_only_widens():
     """For random values, high divided by low never falls from one week to the next and is constant after 52 weeks."""
     # Simulate 150 weeks.
-    values = 10 ** np.random.default_rng(config.RANDOM_SEED).normal(2, 0.3, 150)
+    values = 10 ** np.random.default_rng(42).normal(2, 0.3, 150)
     # Build the funnel.
-    funnel = prediction_funnel(pd.DataFrame({"week_end": week_ends_until(date(2026, 12, 16), 150), "value": values}))
+    funnel = prediction_funnel(week_ends_until(date(2026, 12, 16), 150), values.tolist())
     # Compute the width of every week.
     widths = np.array([row[2] / row[1] for row in funnel])
     # Check the newest week.
@@ -99,4 +95,4 @@ def test_funnel_only_widens():
     # Check that the width never falls.
     assert np.all(np.diff(widths) > -1e-9)
     # Check that it stays constant after a year.
-    assert np.allclose(widths[config.WEEKS_PER_YEAR:], widths[-1])
+    assert np.allclose(widths[WEEKS_PER_YEAR:], widths[-1])
