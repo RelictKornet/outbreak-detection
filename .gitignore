@@ -7,3 +7,6 @@ __pycache__/
 
 # Editor settings.
 .vscode/
+
+# Files the VS Code run button creates when only a part of a file is selected.
+tempCodeRunnerFile.py

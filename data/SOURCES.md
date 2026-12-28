@@ -42,7 +42,7 @@ Columns `Meldewoche` (ISO week), `Region`, `Region_Id` (00 = Germany), `Altersgr
 | `raw/rki_cases/IfSG_RSVfaelle.tsv` | https://github.com/robert-koch-institut/Respiratorische_Synzytialvirusfaelle_in_Deutschland | 2023-W31 |
 | `raw/rki_cases/IfSG_COVID-19-Faelle.tsv` | https://github.com/robert-koch-institut/COVID-19-Faelle_in_Deutschland | 2020-W01 |
 
-## RKI flu wave start weeks (entered by hand in iteration 2)
+## RKI flu wave start weeks (for comparison only)
 
 | Season | Start | Source |
 |---|---|---|
@@ -50,4 +50,4 @@ Columns `Meldewoche` (ISO week), `Region`, `Region_Id` (00 = Germany), `Altersgr
 | 2025/26 | week 48/2025 | https://influenza.rki.de/Wochenberichte/2025_2026/2026-13.pdf |
 | 2026/27 | week 50/2026 | RKI weekly report (ARE-Wochenbericht) KW 51/2026 |
 
-The first one is `OUTBREAK_START_WEEK`, the outbreak evaluated in iteration 2. The others are used for comparison only.
+No script uses them. They are used to check the outbreak start the code finds in the reported cases.

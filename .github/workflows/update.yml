@@ -3,7 +3,7 @@
 # -----------------------------------------------------------------------------
 # What this workflow does:
 #   Checks whether RKI has published new data. If so, it downloads the data,
-#   reruns iteration 2, runs the tests, rebuilds the website, commits the new
+#   runs the tests, rebuilds the website with the code of iteration 2, commits the new
 #   files, and publishes the website. It also rebuilds and publishes the website
 #   whenever a change to the settings or the website files is pushed.
 #
@@ -42,7 +42,7 @@ on:
     # Only when one of these files changed (commits of this workflow itself never start it again).
     paths:
       - "website/**"
-      - "iteration_2_wastewater/*.py"
+      - "iteration_2_prediction/*.ipynb"
       - ".github/workflows/update.yml"
 
 # Never run two updates at the same time.
@@ -120,13 +120,6 @@ jobs:
             echo "rebuild=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # Rerun iteration 2 so its results always use the newest data.
-      - name: Rerun iteration 2
-        # Only when there is something to rebuild.
-        if: steps.check.outputs.rebuild == 'true'
-        # Run the script of iteration 2.
-        run: python iteration_2_wastewater/wastewater_vs_cases.py
-
       # Run the tests before anything is rebuilt.
       - name: Run the tests
         # Only when there is something to rebuild.
@@ -149,7 +142,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data/raw iteration_2_wastewater/results website/public
+          git add -A data/raw website/public
           if git diff --cached --quiet; then
             echo "Nothing changed."
           elif [ "${{ steps.check.outputs.new_data }}" = "true" ]; then

@@ -37,7 +37,7 @@ WEBSITE_FOLDER = Path(__file__).resolve().parent
 sys.path.append(str(WEBSITE_FOLDER.parent))
 
 # Import the choices of the settings and the function that computes all results.
-from website.site_data import ARL0_CHOICES, SEVERITIES, SIGNALS, VIRUSES, website_data
+from website.site_data import ARL0_CHOICES, SEVERITIES, SHORT_NAMES, SIGNALS, website_data
 
 # Set the folder of the finished website.
 PUBLIC_FOLDER = WEBSITE_FOLDER / "public"
@@ -85,13 +85,6 @@ def choice_list(name, values, labels, default):
     return html + "</select>"
 
 
-# Define a function that writes one date field.
-def date_field(name, default, label):
-    """Take the setting name, its default day and a description for screen readers; return the HTML of the field."""
-    # Return the field; monitor.js sets the first and the last day.
-    return f'<input type="date" name="{name}" value="{default}" aria-label="{label}" required>'
-
-
 # Define a function that describes a false-alarm budget in words.
 def budget_text(arl0_weeks):
     """Take a budget in weeks; return a text such as "1 year" or "6 months"."""
@@ -112,16 +105,10 @@ def settings_sentence(data):
     """Take the data of the page; return the HTML of the settings sentence."""
     # Read the settings the page opens with.
     defaults = data["defaults"]
-    # Start an empty list for the names of the viruses.
-    virus_names = []
-    # Start an empty list for their short names.
-    virus_labels = []
-    # Go through the viruses.
-    for row in VIRUSES:
-        # Store the name in the data.
-        virus_names.append(row[0])
-        # Store the name on the page.
-        virus_labels.append(row[1])
+    # List the names of the viruses in the data.
+    virus_names = list(SHORT_NAMES)
+    # List their names on the page.
+    virus_labels = list(SHORT_NAMES.values())
     # Start an empty list for the severities as text.
     severity_values = []
     # Start an empty list for the severities with a multiplication sign.
@@ -145,11 +132,7 @@ def settings_sentence(data):
     # Start the form.
     html = '<form class="settings" id="settings">\n'
     # Add the virus.
-    html = html + f'Show me {choice_list("virus", virus_names, virus_labels, defaults["virus"])}\n'
-    # Add the first day.
-    html = html + f'from {date_field("from", defaults["from"], "First day")}\n'
-    # Add the last day; days after the newest data show the prediction.
-    html = html + f'to {date_field("to", defaults["to"], "Last day")},\n'
+    html = html + f'Show me {choice_list("virus", virus_names, virus_labels, defaults["virus"])},\n'
     # Add the outbreak severity.
     html = html + f'where an outbreak is a rise to {choice_list("severity", severity_values, severity_labels, defaults["severity"])} the normal level.\n'
     # Add the signal of the alarm in lower case.

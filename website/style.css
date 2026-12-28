@@ -109,7 +109,6 @@ h1 {
 }
 
 .settings select,
-.settings input[type="date"],
 .settings button {
   margin: 0 2px;
   padding: 2px 6px;

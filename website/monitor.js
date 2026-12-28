@@ -142,54 +142,24 @@ function findResult(data, settings, signal, method) {
 }
 
 
-// Define a function that checks whether a day lies in the chosen date range.
-function isInRange(day, settings) {
-  // Compare the texts, which works because all days are written as year-month-day.
-  return day >= settings.from && day <= settings.to;
+// Define a function that turns rows of [day, value] into named values.
+function namedWeeks(rows) {
+  // Leave out zero, which cannot be drawn on a log axis, and name both values.
+  return rows.filter(([day, value]) => value > 0).map(([day, value]) => ({ weekEnd: day, value: value }));
 }
 
 
-// Define a function that turns rows of [day, value] into named values and keeps the chosen date range.
-function weeksInRange(rows, settings) {
-  // Start an empty list.
-  const weeks = [];
-  // Go through the rows.
-  for (const [day, value] of rows) {
-    // Keep the rows inside the range; zero cannot be drawn on a log axis.
-    if (isInRange(day, settings) && value > 0) weeks.push({ weekEnd: day, value: value });
-  }
-  // Return the weeks.
-  return weeks;
-}
-
-
-// Define a function that lists the predicted weeks in the chosen date range.
-function predictedWeeks(rows, settings) {
-  // Copy the computed weeks.
-  const allRows = [...rows];
-  // Continue until the last day of the range by repeating the last year.
-  while (addDays(allRows[allRows.length - 1][0], 7) <= settings.to) {
-    // Take the same week one year earlier.
-    const yearBefore = allRows[allRows.length - 52];
-    // Add it with its new day.
-    allRows.push([addDays(allRows[allRows.length - 1][0], 7), yearBefore[1], yearBefore[2]]);
-  }
-  // Start an empty list.
-  const weeks = [];
-  // Go through the rows.
-  for (const [day, low, high] of allRows) {
-    // Keep the weeks inside the range.
-    if (isInRange(day, settings)) weeks.push({ weekEnd: day, low: low, high: high });
-  }
-  // Return the weeks.
-  return weeks;
+// Define a function that turns the predicted rows of [day, low, high] into named values.
+function predictedWeeks(rows) {
+  // Name the three values of every week.
+  return rows.map(([day, low, high]) => ({ weekEnd: day, low: low, high: high }));
 }
 
 
 // Define a function that lists the alarm threshold of every shown week.
-function thresholdWeeks(result, days, settings) {
+function thresholdWeeks(result, days) {
   // Use the weekly thresholds of the jump rule as they are.
-  if (result.thresholds.length > 1) return weeksInRange(result.thresholds, settings);
+  if (result.thresholds.length > 1) return namedWeeks(result.thresholds);
   // Start an empty list for a detector with one threshold.
   const weeks = [];
   // Give every day the same threshold.
@@ -207,16 +177,18 @@ function makeView(data, settings) {
   const result = findResult(data, settings, settings.signal, settings.method);
   // Take the actual outbreaks.
   const outbreaks = virus.outbreaks[settings.severity];
-  // Start the view with the date range and the width of the page.
-  const view = { from: settings.from, to: settings.to, pageWidth: document.getElementById("chart").clientWidth };
+  // Find the first week of data and the last predicted week.
+  const first = virus.wastewater[0][0], last = virus.wastewater_prediction[virus.wastewater_prediction.length - 1][0];
+  // Start the view with both days and the width of the page.
+  const view = { from: first, to: last, pageWidth: document.getElementById("chart").clientWidth };
   // Add the weekly wastewater values.
-  view.wastewater = weeksInRange(virus.wastewater, settings);
+  view.wastewater = namedWeeks(virus.wastewater);
   // Add the weekly cases.
-  view.cases = weeksInRange(virus.cases, settings);
+  view.cases = namedWeeks(virus.cases);
   // Add the prediction of the wastewater.
-  view.wastewaterPrediction = predictedWeeks(virus.wastewater_prediction, settings);
+  view.wastewaterPrediction = predictedWeeks(virus.wastewater_prediction);
   // Add the prediction of the cases.
-  view.casesPrediction = predictedWeeks(virus.cases_prediction, settings);
+  view.casesPrediction = predictedWeeks(virus.cases_prediction);
   // Start an empty set for the days that are shown.
   const days = new Set();
   // Go through all weekly values.
@@ -227,7 +199,7 @@ function makeView(data, settings) {
   // Add the days in order.
   view.days = [...days].sort();
   // Add the alarm threshold.
-  view.threshold = thresholdWeeks(result, view.days, settings);
+  view.threshold = thresholdWeeks(result, view.days);
   // Remember whether the alarm uses the cases, which have their own axis.
   view.alarmUsesCases = settings.signal === "Reported cases";
   // Add the baseline weeks and the normal level.
@@ -236,8 +208,8 @@ function makeView(data, settings) {
   view.alarms = [];
   // Go through the alarms.
   for (const [day, value, weekNumber] of result.alarms) {
-    // Keep the alarms inside the range.
-    if (isInRange(day, settings)) view.alarms.push({ weekEnd: day, value: value, weekNumber: weekNumber });
+    // Name the day, the value and the week number.
+    view.alarms.push({ weekEnd: day, value: value, weekNumber: weekNumber });
   }
   // Start an empty list for the outbreaks.
   view.outbreaks = [];
@@ -246,7 +218,7 @@ function makeView(data, settings) {
   // Add the number of cases that counts as an outbreak.
   view.outbreakLimit = outbreaks.limit;
   // Describe the chart for screen readers.
-  view.ariaLabel = `Line chart of ${virus.short_name} from ${readableDate(settings.from)} to ${readableDate(settings.to)}: virus in wastewater on the left axis, reported cases per 100,000 people on the right axis, with the alarm threshold, the alarms, the outbreaks and the prediction.`;
+  view.ariaLabel = `Line chart of ${virus.short_name} from ${readableDate(first)} to ${readableDate(last)}: virus in wastewater on the left axis, reported cases per 100,000 people on the right axis, with the alarm threshold, the alarms, the outbreaks and the prediction.`;
   // Return the view.
   return view;
 }
@@ -264,7 +236,7 @@ function monthAxis(x, height, bottom, left, right, from, to) {
   const monthWidth = 30.4 * (x(addDays(from, 1)) - x(from));
   // Start with the month of the first day.
   let month = `${from.slice(0, 7)}-01`;
-  // Go through the months of the date range.
+  // Go through the shown months.
   while (month <= to) {
     // Find the first day of the next month: 32 days later it is always the next month.
     const nextMonth = `${addDays(month, 32).slice(0, 7)}-01`;
@@ -281,7 +253,7 @@ function monthAxis(x, height, bottom, left, right, from, to) {
     // Go on with the next month.
     month = nextMonth;
   }
-  // Go through the years of the date range.
+  // Go through the shown years.
   for (let year = Number(from.slice(0, 4)); year <= Number(to.slice(0, 4)); year++) {
     // Find the visible start and end of the year.
     const start = Math.max(x(`${year}-01-01`), left), end = Math.min(x(`${year + 1}-01-01`), right);
@@ -371,7 +343,7 @@ function drawChart(view) {
   const parts = [];
   // Define diagonal stripes in the colours of the baseline and the outbreak, a little darker than the areas so they can be told apart.
   parts.push(`<defs><pattern id="hatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="${HATCH_BASELINE_COLOUR}"/><rect width="7" height="14" fill="${HATCH_OUTBREAK_COLOUR}"/></pattern></defs>`);
-  // Define an area over the full height between two dates, cut off at the edges of the date range.
+  // Define an area over the full height between two dates, cut off at the edges of the chart.
   const area = (first, last, fill) => {
     // Find the visible start and end.
     const start = Math.max(x(first), left), end = Math.min(x(last), width - right);
@@ -410,16 +382,22 @@ function drawChart(view) {
   parts.push(polylines(view.cases, x, rightAxis.position, `stroke="${CASES_COLOUR}" stroke-width="2.5" stroke-linejoin="round"`));
   // Draw the wastewater.
   parts.push(polylines(view.wastewater, x, leftAxis.position, `stroke="${WASTEWATER_COLOUR}" stroke-width="2.5" stroke-linejoin="round"`));
-  // Draw the level of the baseline as a line through the whole date range.
+  // Draw the level of the baseline as a line through the whole chart.
   parts.push(`<line x1="${left}" x2="${width - right}" y1="${alarmAxis.position(view.baseline.level)}" y2="${alarmAxis.position(view.baseline.level)}" stroke="${BASELINE_LEVEL_COLOUR}" stroke-width="1.5"/>`);
   // Check whether two alarms are too close for the word "week".
   const isCrowded = view.alarms.some((alarm, index) => index > 0 && x(alarm.weekEnd) - x(view.alarms[index - 1].weekEnd) < 84);
+  // Remember where the last label was written.
+  let lastLabel = -Infinity;
   // Go through the alarms.
   for (const alarm of view.alarms) {
     // Draw a red vertical line in the week of the alarm.
     parts.push(`<line x1="${x(alarm.weekEnd)}" x2="${x(alarm.weekEnd)}" y1="${top - 8}" y2="${height - bottom}" stroke="${ALARM_COLOUR}" stroke-width="1.5"/>`);
     // Mark the value that raised the alarm.
     parts.push(`<circle cx="${x(alarm.weekEnd)}" cy="${alarmAxis.position(alarm.value)}" r="5" fill="${ALARM_COLOUR}" stroke="#ffffff" stroke-width="2"/>`);
+    // Leave out the label when it would cover the one before; the week still appears under the pointer.
+    if (x(alarm.weekEnd) - lastLabel < 40) continue;
+    // Remember its place.
+    lastLabel = x(alarm.weekEnd);
     // Write the week above the line, centred on it.
     parts.push(`<text x="${x(alarm.weekEnd)}" y="16" text-anchor="middle" font-weight="600" fill="${ALARM_COLOUR}">&#9650; ${isCrowded ? "" : "week "}${alarm.weekNumber}</text>`);
   }
@@ -528,21 +506,16 @@ function fillFields(fields) {
 }
 
 
-// Define a function that writes the four key figures; they always show the newest data, whatever the date range.
+// Define a function that writes the four key figures; they always show the newest data.
 function fillFigures(data, settings) {
   // Take the data of the chosen virus.
   const virus = data.viruses[settings.virus];
   // Take the result of the chosen settings.
   const result = findResult(data, settings, settings.signal, settings.method);
-  // Start with the cases estimated from the wastewater and its publication day.
-  let cases = virus.cases_estimate, published = virus.published_wastewater;
-  // Use the last reported number when the alarm uses the reported cases.
-  if (settings.signal === "Reported cases") {
-    // Take the newest cases.
-    cases = virus.cases[virus.cases.length - 1][1];
-    // Take their publication day.
-    published = virus.published_cases;
-  }
+  // Take the newest number of reported cases.
+  const cases = virus.cases[virus.cases.length - 1][1];
+  // Take the publication day of the signal the alarm uses.
+  const published = settings.signal === "Reported cases" ? virus.published_cases : virus.published_wastewater;
   // List the text, the symbol and the style of every situation.
   const situations = {
     // Nothing is going on.
@@ -576,35 +549,55 @@ function fillFigures(data, settings) {
 }
 
 
-// Define a function that writes the two cells of one method and signal.
-function comparisonCells(result, settings, isChosen) {
-  // Mark the chosen method and signal.
-  const mark = isChosen ? ' class="chosen"' : "";
-  // Start with no outbreaks, no missed ones and no delay.
-  let nFound = 0, nMissed = 0, totalDelay = 0;
-  // Start an empty list for the text of the tooltip.
-  const details = [];
+// Define a function that computes the three indicators of one method and signal.
+function indicators(result) {
+  // Start with no missed outbreak and empty lists for the delays and the alarm days.
+  let nMissed = 0;
+  // Collect the delays and the days of the right alarms.
+  const delays = [], days = [];
   // Go through the outbreaks.
   for (const [day, label, delay] of result.delays) {
-    // Skip the outbreaks outside the date range.
-    if (!isInRange(day, settings)) continue;
-    // Count a missed outbreak.
-    if (delay === null) nMissed += 1;
-    // Count a found outbreak.
-    else nFound += 1;
-    // Add its delay; a missed one adds nothing.
-    totalDelay += delay ?? 0;
-    // Write the single delay for the tooltip.
-    details.push(`${label}: ${delay === null ? "no alarm" : readableDelay(delay)}`);
+    // Count a missed outbreak and go on.
+    if (delay === null) { nMissed += 1; continue; }
+    // Keep the delay.
+    delays.push(delay);
+    // Count the weeks of the delay from the outbreak start to get the day of the alarm.
+    days.push(new Date(Date.parse(day) + delay * 7 * 86400000).toISOString().slice(0, 10));
   }
+  // Count the false alarms.
+  const nFalse = result.false_alarms.length;
+  // Define the average of a list; an empty list counts as infinitely late.
+  const average = (list) => list.length > 0 ? list.reduce((sum, value) => sum + value, 0) / list.length : Infinity;
+  // Compute the share of right alarms among right alarms, missed outbreaks and false alarms.
+  const accuracy = delays.length > 0 ? delays.length / (delays.length + nMissed + nFalse) : 0;
+  // Return the indicators and the numbers for the table.
+  return { accuracy, distance: average(delays.map(Math.abs)), delay: average(delays), days, nMissed, nFalse };
+}
+
+
+// Define a function that compares two combinations like the summary of iteration 2; a negative result means that the first one is better.
+function compareIndicators(a, b) {
+  // More right alarms are better.
+  if (a.accuracy !== b.accuracy) return b.accuracy - a.accuracy;
+  // Then the alarm closer to the outbreak start is better.
+  if (a.distance !== b.distance) return a.distance - b.distance;
+  // Then the earlier alarm is better.
+  return a.delay === b.delay ? 0 : a.delay - b.delay;
+}
+
+
+// Define a function that writes the three cells of one method and signal.
+function comparisonCells(values, isChosen) {
+  // Mark the chosen method and signal.
+  const mark = isChosen ? ' class="chosen"' : "";
+  // Write the days of the alarms, or a dash when there is none.
+  const days = values.days.length > 0 ? values.days.map(readableDate).join("<br>") : "–";
   // Write the average delay, or a dash when no outbreak was found.
-  const average = nFound > 0 ? readableDelay(totalDelay / nFound) : "–";
+  const delay = values.days.length > 0 ? readableDelay(values.delay) : "–";
   // Add the number of missed outbreaks.
-  const missed = nMissed > 0 ? ` <span class="note">(${nMissed} missed)</span>` : "";
-  // Count the false alarms in the date range.
-  const nFalse = result.false_alarms.filter((day) => isInRange(day, settings)).length;
-  // Return both cells.
-  return `<td${mark} title="${details.join(", ")}">${average}${missed}</td><td${mark}>${nFalse}</td>`;
+  const missed = values.nMissed > 0 ? ` <span class="note">(${values.nMissed} missed)</span>` : "";
+  // Return the cells.
+  return `<td${mark}>${days}</td><td${mark}>${delay}${missed}</td><td${mark}>${values.nFalse}</td>`;
 }
 
 
@@ -614,29 +607,39 @@ function fillComparison(data, settings) {
   let signals = "", columns = "";
   // Go through the signals.
   for (const signal of data.signals) {
-    // Name the signal above its two columns.
-    signals += `<th colspan="2">${signal}</th>`;
-    // Name the two columns.
-    columns += "<th>Average delay (weeks)</th><th>False alarms</th>";
+    // Name the signal above its three columns.
+    signals += `<th colspan="3">${signal}</th>`;
+    // Name the three columns.
+    columns += "<th>Alarm</th><th>Delay (weeks)</th><th>False alarms</th>";
   }
-  // Start the lines of the table.
+  // Start the lines of the table and the list of all combinations.
   let lines = "";
+  // Collect the indicators of every combination.
+  const combinations = [];
   // Go through the methods.
   for (const method of data.methods) {
     // Start the line with the name of the method.
     lines += `<tr><td>${method}</td>`;
     // Go through the signals.
     for (const signal of data.signals) {
-      // Check whether this is the chosen setting.
-      const isChosen = method === settings.method && signal === settings.signal;
-      // Add the cells.
-      lines += comparisonCells(findResult(data, settings, signal, method), settings, isChosen);
+      // Compute the indicators.
+      const values = indicators(findResult(data, settings, signal, method));
+      // Keep them with their name.
+      combinations.push({ name: `${method} on ${signal.toLowerCase()}`, values });
+      // Add the cells and mark the chosen setting.
+      lines += comparisonCells(values, method === settings.method && signal === settings.signal);
     }
     // End the line.
     lines += "</tr>";
   }
-  // Write the table.
-  fillFields({ comparison_head: `<tr><th rowspan="2">Method</th>${signals}</tr><tr>${columns}</tr>`, comparison_rows: lines });
+  // Put the best combination first.
+  combinations.sort((a, b) => compareIndicators(a.values, b.values));
+  // Keep every combination that is as good as the first one and has found an outbreak.
+  const best = combinations.filter((one) => one.values.accuracy > 0 && compareIndicators(one.values, combinations[0].values) === 0);
+  // Write the best combinations, or nothing when no outbreak was found.
+  const text = best.length > 0 ? `Best for ${data.viruses[settings.virus].short_name}: ${best.map((one) => one.name).join(", ")}` : "";
+  // Write the table and the best combinations.
+  fillFields({ comparison_head: `<tr><th rowspan="2">Method</th>${signals}</tr><tr>${columns}</tr>`, comparison_rows: lines, comparison_best: text });
 }
 
 
@@ -651,8 +654,6 @@ function reachesLimit(week, limit) {
 function fillPrediction(view, settings) {
   // Leave out the first week, which is measured.
   const weeks = view.wastewaterPrediction.slice(1);
-  // Hide the section when the date range ends before the prediction.
-  document.getElementById("prediction-section").hidden = weeks.length === 0;
   // Start an empty list for the lines.
   const lines = [];
   // Go through the predicted weeks.
@@ -680,13 +681,11 @@ function render(data, settings) {
   // Write the publication day of the cases of every virus.
   for (const virus of Object.values(data.viruses)) fillFields({ [`published_${virus.short_name}`]: readableDate(virus.published_cases) });
   // Show the note when a setting differs from the ones evaluated in iteration 2.
-  document.getElementById("custom-note").hidden = ["virus", "severity", "arl0_weeks"].every((name) => settings[name] === data.defaults[name]);
+  document.getElementById("custom-note").hidden = ["severity", "arl0_weeks"].every((name) => settings[name] === data.defaults[name]);
   // Write the comparison.
   fillComparison(data, settings);
   // Collect everything the chart shows.
   const view = makeView(data, settings);
-  // Hide the prediction in the legend when none is shown.
-  for (const entry of document.querySelectorAll(".prediction-legend")) entry.hidden = view.wastewaterPrediction.length < 2;
   // Draw the chart.
   showChart(view);
   // Write the prediction table.
@@ -698,41 +697,11 @@ function render(data, settings) {
 // 6. Starting the page
 // -----------------------------------------------------------------------------
 
-// Define a function that keeps a date between two others.
-function limitDate(date, first, last) {
-  // Compare the dates as text, which works because they start with the year.
-  return date < first ? first : date > last ? last : date;
-}
-
-
-// Define a function that keeps the date range inside the data, with at least 13 weeks.
-function correctDates(form, data) {
-  // Take the weekly wastewater values of the chosen virus.
-  const rows = data.viruses[form.elements.virus.value].wastewater;
-  // Take the two date fields.
-  const from = form.elements.from, to = form.elements.to;
-  // Allow the first day from the first week of data on.
-  from.min = rows[0][0];
-  // Require 13 weeks of data after the first day.
-  from.max = addDays(rows[rows.length - 1][0], -91);
-  // Require 13 weeks between both days.
-  to.min = addDays(from.min, 91);
-  // Allow ten years after the newest data, only to stop typing errors.
-  to.max = addDays(rows[rows.length - 1][0], 3640);
-  // Correct the first day.
-  from.value = limitDate(from.value || from.defaultValue, from.min, from.max);
-  // Correct the last day.
-  to.value = limitDate(to.value || to.defaultValue, addDays(from.value, 91), to.max);
-}
-
-
 // Define a function that reads the settings from the sentence.
 function readSettings(form, data) {
-  // Correct the dates first.
-  correctDates(form, data);
   // Start an empty set of settings.
   const settings = {};
-  // Read every list and date field by its name.
+  // Read every list by its name.
   for (const name of Object.keys(data.defaults)) settings[name] = form.elements[name].value;
   // Return the settings.
   return settings;
@@ -746,7 +715,7 @@ function readAddress(form) {
     // Find the field with this name.
     const field = form.elements[name];
     // Skip names that are not a setting.
-    if (!field || !field.matches("select, input")) continue;
+    if (!field || !field.matches("select")) continue;
     // Skip values that a list does not offer.
     if (field.options && ![...field.options].some((option) => option.value === value)) continue;
     // Set the field.
@@ -786,8 +755,8 @@ function start() {
   };
   // Take over the settings of a shared link.
   readAddress(form);
-  // Update the page when a list changes; a date only counts when it is complete.
-  form.addEventListener("change", (event) => { if (event.target.type !== "date" || event.target.value !== "") update(); });
+  // Update the page when a list changes.
+  form.addEventListener("change", update);
   // Update the page after a reset, once the browser has restored the fields.
   form.addEventListener("reset", () => setTimeout(update, 0));
   // Draw the chart again when the page changes between phone and desktop width.
