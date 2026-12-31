@@ -1,5 +1,5 @@
 file,repository,commit,commit_date
 data/raw/amelag/amelag_aggregierte_kurve.tsv,robert-koch-institut/Abwassersurveillance_AMELAG,2290b8b6b838c182236f5fe32116a50ddeeffe4d,2026-12-30
-data/raw/rki_cases/IfSG_Influenzafaelle.tsv,robert-koch-institut/Influenzafaelle_in_Deutschland,ad8e3a6689ed2d6508a14b1ae461acff8ce1f74d,2026-12-24
-data/raw/rki_cases/IfSG_RSVfaelle.tsv,robert-koch-institut/Respiratorische_Synzytialvirusfaelle_in_Deutschland,823d9eb7491f7b681b804a78f9f8272b800814dd,2026-12-24
-data/raw/rki_cases/IfSG_COVID-19-Faelle.tsv,robert-koch-institut/COVID-19-Faelle_in_Deutschland,ba13ef12785c337abab2d88812fe2dcd77594e01,2026-12-24
+data/raw/rki_cases/IfSG_Influenzafaelle.tsv,robert-koch-institut/Influenzafaelle_in_Deutschland,39cb87a2e04302e262f4d9d1104c81d5058d99e5,2026-12-31
+data/raw/rki_cases/IfSG_RSVfaelle.tsv,robert-koch-institut/Respiratorische_Synzytialvirusfaelle_in_Deutschland,db6faf662d4516fec419c2fe5e9b2d254b1f7292,2026-12-31
+data/raw/rki_cases/IfSG_COVID-19-Faelle.tsv,robert-koch-institut/COVID-19-Faelle_in_Deutschland,6a3350c41734e21c9a9a324ace8c227d5d7bff3e,2026-12-31
